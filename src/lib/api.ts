@@ -1,12 +1,13 @@
 import axios from 'axios';
 import type { Book } from './types';
-import { getMockBooks } from './mock-books';
+import { getMockBooks, withFastLocalCover } from './mock-books';
 
 /**
  * Axios instance หลักสำหรับเชื่อมต่อ Backend API
  */
 export const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000',
+  timeout: 3500,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -58,11 +59,14 @@ export async function fetchBooksCached(params?: {
       },
     })
     .then((res) => {
+      const normalized = Array.isArray(res.data)
+        ? res.data.map(withFastLocalCover)
+        : [];
       booksCache.set(key, {
-        data: res.data,
+        data: normalized,
         expiresAt: Date.now() + BOOKS_CACHE_TTL_MS,
       });
-      return res.data;
+      return normalized;
     })
     .catch(() => getMockBooks(params))
     .finally(() => {

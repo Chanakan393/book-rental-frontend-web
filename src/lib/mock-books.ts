@@ -1,54 +1,963 @@
 import type { Book } from './types';
 
-const makeCover = (title: string, color: string, subtitle: string) => {
-  const safeTitle = title
-    .replace(/[&<>]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[char] ?? char)
-    .replace(/\s+/g, ' ');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 600"><rect width="400" height="600" fill="${color}"/><rect x="22" y="22" width="356" height="556" rx="4" fill="none" stroke="#ffffff" stroke-opacity=".42" stroke-width="2"/><circle cx="310" cy="125" r="62" fill="#fff" fill-opacity=".14"/><path d="M0 420 Q120 350 240 420 T400 400 V600 H0Z" fill="#20180f" fill-opacity=".2"/><text x="42" y="78" fill="#fffaf0" font-family="Georgia,serif" font-size="17" letter-spacing="3">BOOKRENTAL · READING CORNER</text><text x="42" y="260" fill="#fffaf0" font-family="Georgia,serif" font-size="34" font-weight="700">${safeTitle.slice(0, 24)}</text><text x="42" y="304" fill="#fffaf0" font-family="sans-serif" font-size="17" opacity=".9">${subtitle}</text><path d="M42 340h90" stroke="#f4b75f" stroke-width="5" stroke-linecap="round"/><text x="42" y="540" fill="#fffaf0" font-family="sans-serif" font-size="15" letter-spacing="2">THE READING CORNER</text></svg>`;
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
-};
-
-const mockBooks: Book[] = [
+/**
+ * ข้อมูลหนังสือจำลองอ้างอิงจาก Backend (45 เล่ม) พร้อมภาพปกหนังสือจริงที่ย่อขนาดและเก็บไว้ใน public/book-covers/
+ * เพื่อให้หน้าเว็บแสดงผลได้ครบถ้วนและโหลดภาพปกได้อย่างรวดเร็วแม้ไม่ได้รัน Backend
+ */
+export const mockBooks: Book[] = [
   {
-    _id: '6b1ab28bcdb429fad90c5d20', title: 'Before the Coffee Gets Cold: เพียงชั่วเวลากาแฟยังอุ่น', author: 'Toshikazu Kawaguchi', category: ['นิยาย (Novel)', 'นิยายแปลญี่ปุ่น'], description: 'เรื่องราวอบอุ่นหัวใจในคาเฟ่เล็ก ๆ ที่เปิดโอกาสให้ผู้คนย้อนเวลากลับไปพบใครบางคน', coverImage: makeCover('Before the Coffee Gets Cold', '#338b88', 'เพียงชั่วเวลากาแฟยังอุ่น'), stock: { total: 5, available: 5 }, pricing: { day3: 35, day5: 50, day7: 65 }, status: 'Available',
+    "_id": "6b1ab28bcdb429fad90c5d1f",
+    "title": "The Midnight Library: มหัศจรรย์ห้องสมุดเที่ยงคืน",
+    "author": "Matt Haig",
+    "category": [
+      "นวนิยาย",
+      "แฟนตาซี"
+    ],
+    "description": "ระหว่างความเป็นและความตายมีห้องสมุดที่เปิดโอกาสให้คุณลองใช้ชีวิตในแบบที่คุณเคยเสียดายไม่ได้เลือก",
+    "coverImage": "/book-covers/6b1ab28bcdb429fad90c5d1f.jpg",
+    "stock": {
+      "total": 5,
+      "available": 4
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
   },
   {
-    _id: '6b1ab28bcdb429fad90c5d1f', title: 'The Midnight Library: มหัศจรรย์ห้องสมุดเที่ยงคืน', author: 'Matt Haig', category: ['นิยาย (Novel)', 'แฟนตาซี'], description: 'นิยายว่าด้วยชีวิต ทางเลือก และความเป็นไปได้ที่ซ่อนอยู่ในห้องสมุดระหว่างความเป็นกับความตาย', coverImage: makeCover('The Midnight Library', '#15264a', 'ห้องสมุดเที่ยงคืน'), stock: { total: 5, available: 4 }, pricing: { day3: 35, day5: 50, day7: 65 }, status: 'Available',
+    "_id": "6b1ab28bcdb429fad90c5d20",
+    "title": "Before the Coffee Gets Cold: เพียงชั่วเวลากาแฟยังอุ่น",
+    "author": "Toshikazu Kawaguchi",
+    "category": [
+      "นวนิยาย",
+      "วรรณกรรมญี่ปุ่น"
+    ],
+    "description": "ร้านกาแฟเล็กๆ ในตรอกโตเกียวที่สามารถพาลูกค้าย้อนเวลากลับไปในอดีตได้ แต่ต้องกลับมาให้ทันก่อนกาแฟจะเย็นชืด",
+    "coverImage": "/book-covers/6b1ab28bcdb429fad90c5d20.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
   },
   {
-    _id: '6b1ab28bcdb429fad90c5d1e', title: 'Ikigai: อิคิไก ความหมายของการมีชีวิตอยู่', author: 'Hector Garcia, Francesc Miralles', category: ['การพัฒนาตนเอง (How To)', 'ความรู้ทั่วไป'], description: 'แนวคิดจากญี่ปุ่นเพื่อค้นหาความหมาย ความสุข และจังหวะชีวิตที่พอดี', coverImage: makeCover('Ikigai', '#d9cfb8', 'ความหมายของการมีชีวิตอยู่'), stock: { total: 4, available: 4 }, pricing: { day3: 30, day5: 45, day7: 60 }, status: 'Available',
+    "_id": "6b1ab28bcdb429fad90c5d1e",
+    "title": "Ikigai: อิคิไก ความหมายของการมีชีวิตอยู่",
+    "author": "Hector Garcia, Francesc Miralles",
+    "category": [
+      "พัฒนาตนเอง",
+      "ปรัชญา"
+    ],
+    "description": "เคล็ดลับชีวิตยืนยาวและมีความสุขของชาวโอกินาวา ผ่านการค้นพบเหตุผลของการตื่นนอนในทุกเช้า",
+    "coverImage": "/book-covers/6b1ab28bcdb429fad90c5d1e.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
   },
   {
-    _id: '6b1ab28bcdb429fad90c5d1c', title: 'Deep Work: ทำงานเชิงลึกให้ได้ผลลัพธ์สูงสุด', author: 'Cal Newport', category: ['การพัฒนาตนเอง (How To)', 'คอมพิวเตอร์ / โปรแกรมมิ่ง'], description: 'วิธีฝึกสมาธิและสร้างผลงานที่มีคุณค่าในโลกที่เต็มไปด้วยสิ่งรบกวน', coverImage: makeCover('Deep Work', '#e3a900', 'กฎแห่งความสำเร็จในโลกที่วุ่นวาย'), stock: { total: 4, available: 3 }, pricing: { day3: 35, day5: 50, day7: 70 }, status: 'Available',
+    "_id": "6b1ab28bcdb429fad90c5d1c",
+    "title": "Deep Work: ทำงานเชิงลึกให้ได้ผลลัพธ์สูงสุด",
+    "author": "Cal Newport",
+    "category": [
+      "พัฒนาตนเอง",
+      "การทำงาน"
+    ],
+    "description": "กฎเหล็กของการโฟกัสอย่างลึกซึ้งในโลกที่เต็มไปด้วยสิ่งรบกวน เพื่อสร้างผลงานที่ยอดเยี่ยมในเวลาที่น้อยลง",
+    "coverImage": "/book-covers/6b1ab28bcdb429fad90c5d1c.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
   },
   {
-    _id: '6b1ab28bcdb429fad90c5d1b', title: 'The Pragmatic Programmer', author: 'David Thomas, Andrew Hunt', category: ['คอมพิวเตอร์ / โปรแกรมมิ่ง'], description: 'คู่มือแนวคิดและแนวปฏิบัติสำหรับนักพัฒนาซอฟต์แวร์มืออาชีพ', coverImage: makeCover('The Pragmatic Programmer', '#51433d', 'Your journey to mastery'), stock: { total: 3, available: 3 }, pricing: { day3: 40, day5: 60, day7: 80 }, status: 'Available',
+    "_id": "6b1ab28bcdb429fad90c5d1b",
+    "title": "The Pragmatic Programmer",
+    "author": "David Thomas, Andrew Hunt",
+    "category": [
+      "โปรแกรมมิ่ง",
+      "เทคโนโลยี"
+    ],
+    "description": "แนวคิดและเทคนิคสำหรับนักพัฒนาซอฟต์แวร์ในการสร้างระบบที่ยืดหยุ่นและยั่งยืน",
+    "coverImage": "/book-covers/6b1ab28bcdb429fad90c5d1b.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
   },
   {
-    _id: '6b1ab28bcdb429fad90c5d1d', title: 'Thinking, Fast and Slow: คิดเร็ว คิดช้า', author: 'Daniel Kahneman', category: ['ความรู้ทั่วไป', 'จิตวิทยา'], description: 'สำรวจระบบความคิดสองแบบที่มีอิทธิพลต่อการตัดสินใจในชีวิตประจำวัน', coverImage: makeCover('Thinking, Fast and Slow', '#b65b3d', 'ทำความเข้าใจวิธีคิดของเรา'), stock: { total: 4, available: 4 }, pricing: { day3: 35, day5: 55, day7: 70 }, status: 'Available',
+    "_id": "6b1ab28bcdb429fad90c5d1d",
+    "title": "Thinking, Fast and Slow: คิดเร็ว คิดช้า",
+    "author": "Daniel Kahneman",
+    "category": [
+      "จิตวิทยา",
+      "เศรษฐศาสตร์"
+    ],
+    "description": "เจาะลึกระบบความคิดสองระบบของมนุษย์ที่ควบคุมการตัดสินใจและอคติในชีวิตประจำวัน",
+    "coverImage": "/book-covers/6b1ab28bcdb429fad90c5d1d.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
   },
   {
-    _id: '6b1ab28bcdb429fad90c5d1a', title: 'Clean Code: คู่มือการเขียนโค้ดอย่างมืออาชีพ', author: 'Robert C. Martin', category: ['คอมพิวเตอร์ / โปรแกรมมิ่ง'], description: 'หลักการเขียนโค้ดให้อ่านง่าย ดูแลต่อได้ และทำงานร่วมกันเป็นทีมได้ดี', coverImage: makeCover('Clean Code', '#327e73', 'คู่มือการเขียนโค้ดอย่างมืออาชีพ'), stock: { total: 3, available: 2 }, pricing: { day3: 40, day5: 60, day7: 80 }, status: 'Available',
+    "_id": "6b1ab28bcdb429fad90c5d1a",
+    "title": "Clean Code: คู่มือการเขียนโค้ดอย่างมืออาชีพ",
+    "author": "Robert C. Martin",
+    "category": [
+      "โปรแกรมมิ่ง",
+      "เทคโนโลยี"
+    ],
+    "description": "แนวทางและหลักการเขียนโค้ดที่อ่านง่าย ดูแลรักษาง่าย และมีคุณภาพระดับมืออาชีพ",
+    "coverImage": "/book-covers/6b1ab28bcdb429fad90c5d1a.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
   },
   {
-    _id: '6b1ab28bcdb429fad90c5d19', title: 'Sapiens: ประวัติย่อมนุษยชาติ', author: 'Yuval Noah Harari', category: ['ความรู้ทั่วไป', 'ประวัติศาสตร์'], description: 'เรื่องราวการเดินทางของมนุษยชาติจากอดีตสู่โลกปัจจุบัน', coverImage: makeCover('Sapiens', '#876a52', 'ประวัติย่อมนุษยชาติ'), stock: { total: 3, available: 3 }, pricing: { day3: 40, day5: 60, day7: 80 }, status: 'Available',
+    "_id": "6b1ab28bcdb429fad90c5d19",
+    "title": "Sapiens: ประวัติย่อมนุษยชาติ",
+    "author": "Yuval Noah Harari",
+    "category": [
+      "ประวัติศาสตร์",
+      "วิทยาศาสตร์"
+    ],
+    "description": "เรื่องราววิวัฒนาการของมนุษยชาติตั้งแต่อดีตจนถึงปัจจุบัน และการก้าวขึ้นมาครองโลกของโฮโมเซเปียนส์",
+    "coverImage": "/book-covers/6b1ab28bcdb429fad90c5d19.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
   },
   {
-    _id: '6b1ab28bcdb429fad90c5d18', title: 'Atomic Habits: เพราะชีวิตดีได้กว่าที่เป็น', author: 'James Clear', category: ['การพัฒนาตนเอง (How To)'], description: 'แนวทางสร้างนิสัยเล็ก ๆ ที่ช่วยให้เกิดการเปลี่ยนแปลงระยะยาว', coverImage: makeCover('Atomic Habits', '#e28a1a', 'เปลี่ยนเล็กน้อย ผลลัพธ์ยิ่งใหญ่'), stock: { total: 5, available: 5 }, pricing: { day3: 35, day5: 50, day7: 65 }, status: 'Available',
+    "_id": "6b1ab28bcdb429fad90c5d18",
+    "title": "The Psychology of Money: จิตวิทยาว่าด้วยเงิน",
+    "author": "Morgan Housel",
+    "category": [
+      "การเงิน",
+      "พัฒนาตนเอง"
+    ],
+    "description": "บทเรียนเหนือกาลเวลาว่าด้วยความมั่งคั่ง ความโลภ และความสุข ผ่านเรื่องเล่าที่เข้าใจง่าย",
+    "coverImage": "/book-covers/6b1ab28bcdb429fad90c5d18.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
   },
   {
-    _id: '6b1ab28bcdb429fad90c5d17', title: 'The Psychology of Money: จิตวิทยาว่าด้วยเงิน', author: 'Morgan Housel', category: ['บริหารธุรกิจ', 'การเงิน'], description: 'เรื่องเล่าที่ช่วยให้เข้าใจความสัมพันธ์ระหว่างคน เงิน และการตัดสินใจ', coverImage: makeCover('The Psychology of Money', '#557b61', 'บทเรียนเหนือกาลเวลา'), stock: { total: 4, available: 4 }, pricing: { day3: 35, day5: 50, day7: 70 }, status: 'Available',
+    "_id": "6b1ab28bcdb429fad90c5d17",
+    "title": "Atomic Habits: เพราะชีวิตดีได้กว่าที่เป็น",
+    "author": "James Clear",
+    "category": [
+      "พัฒนาตนเอง",
+      "จิตวิทยา"
+    ],
+    "description": "เปลี่ยนนิสัยเล็กๆ เพื่อผลลัพธ์ที่ยิ่งใหญ่ ด้วยหลักการพัฒนาวันละ 1% ที่พิสูจน์แล้วทางวิทยาศาสตร์",
+    "coverImage": "/book-covers/6b1ab28bcdb429fad90c5d17.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
   },
   {
-    _id: '6b1ab28bcdb429fad90c5d16', title: 'Wonder: ชีวิตมหัศจรรย์ของออ กัสต์', author: 'R. J. Palacio', category: ['วรรณกรรมเยาวชน'], description: 'เรื่องราวของเด็กชายที่เริ่มต้นก้าวแรกในโรงเรียนและเรียนรู้เรื่องความเข้าใจ', coverImage: makeCover('Wonder', '#68a8a2', 'เลือกที่จะใจดี'), stock: { total: 2, available: 1 }, pricing: { day3: 30, day5: 45, day7: 60 }, status: 'Available',
+    "_id": "6b1ab28bcdb429fad90c5d21",
+    "title": "Dune: ดูน",
+    "author": "Frank Herbert",
+    "category": [
+      "นวนิยายไซไฟ",
+      "แฟนตาซี"
+    ],
+    "description": "มหากาพย์ไซไฟระดับตำนานแห่งดาวทะเลทรายอาร์ราคิส ศูนย์กลางการแย่งชิงอำนาจและเครื่องเทศล้ำค่าแห่งจักรวาล",
+    "coverImage": "/book-covers/6b1ab28bcdb429fad90c5d21.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
   },
+  {
+    "_id": "6b1ab28bcdb429fad90c5d22",
+    "title": "The Alchemist: ขุมทรัพย์สุดปลายฝัน",
+    "author": "Paulo Coelho",
+    "category": [
+      "นวนิยาย",
+      "แรงบันดาลใจ"
+    ],
+    "description": "การเดินทางของเด็กเลี้ยงแกะนามซานติอาโกในการตามหาขุมทรัพย์และความหมายที่แท้จริงของความฝัน",
+    "coverImage": "/book-covers/6b1ab28bcdb429fad90c5d22.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38f1",
+    "title": "LUMI: ปาฏิหาริย์ร้านขนมเที่ยงคืน ฮวาว็อลดัง",
+    "author": "อีอนฮวา",
+    "category": [
+      "ทั่วไป"
+    ],
+    "description": "ร้านขายขนมญี่ปุ่นฮวาว็อลดังเปิดขายเพียงสองชั่วโมง นับตั้งแต่สี่ทุ่มถึงเที่ยงคืนเท่านั้น ย็อนฮวาต้องรับช่วงต่อร้านจากคุณยายผู้ล่วงลับ เมื่อกินขนมเพียงหนึ่งคำ ปาฏิหาริย์ก็ปรากฏขึ้น ขนมแต่ละชิ้นเชื่อมโยงโลกคนเป็นกับคนตาย ช่วยเยียวยาแผลในใจของเหล่าดวงวิญญาณก่อนก้าวไปสู่ปรโลก",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38f1.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38ef",
+    "title": "นักสืบท้องผูก เล่ม 4 ตอน การแข่งขันกระต่ายแกร่งไตรกีฬา",
+    "author": "Lee Na Young",
+    "category": [
+      "ทั่วไป"
+    ],
+    "description": "นักสืบท้องผูก เล่ม 4 ตอน การแข่งขันกระต่ายแกร่งไตรกีฬา เป็นหนังสือฝึกอ่านสำหรับเด็ก 6 ปีขึ้นไป ว่าด้วยการแข่งขันกระต่ายแกร่งไตรกีฬาเพื่อค้นหากระต่ายที่แข็งแกร่งที่สุด หลังการแข่งขัน กระต่ายทุกตัวถูกเชิญขึ้นเรือไปร่วมงานฉลองรับมงกุฎที่เกาะเต่า แต่จู่ๆ มงกุฎกลับหายไป ใครสักคนบนเรือต้องเป็นคนร้ายแน่ๆ",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38ef.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38ee",
+    "title": "ตำนานเทพเจ้ากรีก เล่ม 6 ตอน อิทธิฤทธิ์อสุรกาย",
+    "author": "Seol-hee Choi",
+    "category": [
+      "การ์ตูนความรู้"
+    ],
+    "description": "ผจญภัยไปกับเรื่องราวสุดระทึกของเหล่าอสุรกายประหลาด เมื่อครั้งอดีตกาลเคยมีสัตว์ประหลาดอาศัยอยู่มากมาย พวกมันสร้างความเดือดร้อนและกินมนุษย์เป็นอาหาร ทว่ากลับมีอสุรกายบางตนที่คอยช่วยเหลือเทพและมนุษย์",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38ee.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38ec",
+    "title": "คุกกี้รัน Kingdom School 9 : มีเงิน vs มีความสุข",
+    "author": "Kim Eon Jung",
+    "category": [
+      "การ์ตูนความรู้"
+    ],
+    "description": "คุกกี้ต้นไม้พันปี คุกกี้ผู้กล้าหาญ และคุกกี้หมาป่าในฐานะทูตประจำอาณาจักรวานิลลา เดินทางไปยังอาณาจักรดาร์กโกโก้ที่กำลังเผชิญวิกฤตเศรษฐกิจอย่างหนัก พวกเขาต้องเรียนรู้เรื่องเงิน ความสุข และเศรษฐศาสตร์ที่นำไปใช้ในชีวิตประจำวันได้",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38ec.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38ea",
+    "title": "nami: เธอควรเอาเวลาไปสร้างตัว ดีกว่ามัวมานั่งโกรธ",
+    "author": "โทดะ คุมิ",
+    "category": [
+      "การพัฒนาตัวเอง",
+      "จิตวิทยา"
+    ],
+    "description": "หนังสือที่หยิบยกกรณีศึกษามากมายเกี่ยวกับความโกรธและวิธีจัดการความโกรธที่ปะทุกลับมา ครอบคลุมความสัมพันธ์ทั้งกับคนที่ทำงาน ครอบครัว คนรัก และเพื่อน พร้อมเผยวิธีระบายความทุกข์และสร้างความสุขเพื่อรับมือกับความโกรธได้ดียิ่งขึ้น เป็นฉบับพิมพ์ครั้งที่ 2 ที่ปรับปรุงจากฉบับ \"อย่าให้ความโกรธครอบงำจนช้ำใจ\"",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38ea.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38e6",
+    "title": "เซนิเท็นโด ร้านลึกลับกับขนมวิเศษ เล่ม 18 ตอน ย้อนอดีตเซนิเท็นโด",
+    "author": "Hiroshima Reiko",
+    "category": [
+      "นวนิยายสำหรับเยาวชน",
+      "นวนิยายแปลแฟนตาซี"
+    ],
+    "description": "ณ โรงผลิตขนมเซนิเท็นโด เหล่าแมวกวักสีทองประชุมระดมไอเดียสร้างสรรค์ขนมใหม่ ๆ แต่คราวนี้ช่างทำขนมตัวจิ๋วกลับคิดอะไรไม่ออก เบนิโกะจึงเปิดบันทึกขนมในอดีตและบอกเล่าเรื่องราวจากยุคก่อน ตั้งแต่สมัยเซ็นโกคุจนถึงสมัยโชวะ รวมถึงจุดเริ่มต้นของร้านเซนิเท็นโดและที่มาของสึมมารุกับแมวกวัก",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38e6.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38e8",
+    "title": "นักสืบหน้าก้น (ฉบับการ์ตูน) เล่ม 7 ผู้กำกับมอลทีสปะทะผู้กำกับชิวาวา",
+    "author": "Troll",
+    "category": [
+      "การ์ตูนความรู้"
+    ],
+    "description": "การแข่งขันสืบคดีครั้งนี้มีศักดิ์ศรีของสถานีตำรวจวันโกะโระเป็นเดิมพัน! ผู้กำกับมอลทีสแห่งสถานีตำรวจวันโกะโระกับผู้กำกับชิวาวาแห่งสถานีตำรวจหัวกะทิซึ่งเป็นคู่ปรับกันมาตั้งแต่สมัยเรียนโรงเรียนนายร้อยตำรวจ บังเอิญพบกันในร้านอาหาร ทั้งคู่จึงท้าประลองกันว่าฝ่ายไหนจะไขคดีได้เร็วกว่า",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38e8.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38de",
+    "title": "ถึงจะเดินช้าก็ไม่ได้แปลว่าจะหยุดเดิน",
+    "author": "Dancing Snail",
+    "category": [
+      "หนังสือพัฒนาตัวเอง"
+    ],
+    "description": "หนังสือพัฒนาตัวเองที่ชวนให้ใช้ชีวิตด้วยการทำทุกอย่างเพียง 80% เพื่อค่อยๆ ก้าวไปอย่างไม่รีบร้อน ผ่านข้อความและภาพวาดที่อบอุ่น ช่วยปลอบโยนความกังวลในชีวิตประจำวันและมอบพื้นที่ให้กับตัวเองมากขึ้น",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38de.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38e5",
+    "title": "Pocket Potters: ลูนา เลิฟกู๊ด",
+    "author": "J.K. Rowling",
+    "category": [
+      "นวนิยายสำหรับเยาวชน"
+    ],
+    "description": "หนังสือที่รวบรวมทุกข้อมูลน่ารู้ของลูนา เลิฟกู๊ดแบบเจาะลึก ถ่ายทอดผ่านภาพประกอบสี่สี ตั้งแต่รูปร่างหน้าตา ครอบครัว ความกล้าที่จะเป็นตัวเอง ความรักที่เธอมีต่อสัตว์มหัศจรรย์ และมิตรภาพของเธอกับแฮร์รี่ พอตเตอร์",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38e5.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38d7",
+    "title": "ใช้คลื่นพลังบวกดึงดูดพลังสุข",
+    "author": "เว็กซ์ คิงส์",
+    "category": [
+      "จิตวิทยา",
+      "พัฒนาตนเอง"
+    ],
+    "description": "หนังสือที่เจาะลึกแนวคิดเกี่ยวกับพลังงานเชิงบวกและการใช้กฎแห่งแรงดึงดูด (Law of Attraction) เพื่อเปลี่ยนแปลงชีวิตให้ดีขึ้น อธิบายถึงการฝึกฝนความคิด การเปลี่ยนทัศนคติ และการนำพลังงานด้านบวกมาใช้ในชีวิตประจำวัน พร้อมตัวอย่างจากผู้ที่สามารถเปลี่ยนแปลงชีวิตด้วยการปรับคลื่นพลังงานภายในของตนเอง",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38d7.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38e3",
+    "title": "สารานุกรมความรู้ ไดโนเสาร์",
+    "author": "dk publishing",
+    "category": [
+      "ทั่วไป"
+    ],
+    "description": "หนังสือสารานุกรมไดโนเสาร์ที่รวบรวมข้อมูลและภาพประกอบจากงานวิจัยล่าสุด เปิดเผยเรื่องราวของสิ่งมีชีวิตยุคก่อนประวัติศาสตร์มากกว่า 60 ชนิด ตั้งแต่ยุคไดโนเสาร์จนถึงยุคน้ำแข็งล่าสุด ด้วยภาพสามมิติเสมือนจริงที่ทำให้เห็นรายละเอียดได้ชัดเจนยิ่งขึ้น",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38e3.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38e1",
+    "title": "Pocket Potters: ศาสตราจารย์ดัมเบิลดอร์",
+    "author": "J.K. Rowling",
+    "category": [
+      "ทั่วไป"
+    ],
+    "description": "หนังสือรวบรวมข้อมูลน่ารู้ของศาสตราจารย์อัลบัส ดัมเบิลดอร์แบบเจาะลึก ตั้งแต่รูปร่างหน้าตา ครอบครัว ความฉลาดปราดเปรื่อง วีรกรรมและรางวัลที่ได้รับ ตลอดจนความช่วยเหลือที่มีต่อแฮร์รี่ พอตเตอร์และเพื่อน ๆ ถ่ายทอดผ่านภาพประกอบสี่สีของ Paola Escobar พร้อมพาทัวร์ห้องทำงานของดัมเบิลดอร์อย่างละเอียด",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38e1.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38d9",
+    "title": "บรูโนมีเพื่อนเป็นร้อย (ปกอ่อน)",
+    "author": "ฟรันเชสกา ปีร์โรเน",
+    "category": [
+      "นิทานภาพ"
+    ],
+    "description": "บรูโนเคยมีเพื่อนรักอยู่แค่สองตัว แต่พอเขาเจอโทรศัพท์มือถือแค่แป๊บเดียว ก็มีเพื่อนเพิ่มขึ้นเป็นร้อย และมากขึ้นเรื่อย ๆ บรูโนจึงจดจ่ออยู่กับโทรศัพท์มือถือทั้งวันทั้งคืน แล้วจู่ ๆ โทรศัพท์ก็แบตหมด เพื่อนมากมายก็หายวับ",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38d9.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38df",
+    "title": "Bloom : หยดความสุขใส่หัวใจ แล้วสะสมไว้ให้พองโต",
+    "author": "Mouun",
+    "category": [
+      "ทั่วไป"
+    ],
+    "description": "หนังสือภาพความเรียงที่บันทึก 100 ช่วงเวลาแห่งความสุขที่เรามักไม่รู้ตัว ผ่านตัวละครกระต่าย \"อีซัก\" และ \"โพรี\" พร้อมเพื่อน ๆ อย่างสุนัข \"มังดู\" และเหล่ากบน้อย \"เคกูรักจี\" เล่าเรื่องการเดินทางผ่านฤดูกาลทั้งสี่ ตั้งแต่ฤดูใบไม้ผลิ ฤดูร้อน ฤดูใบไม้ร่วง จนถึงฤดูหนาว ท้ายแต่ละฤดูกาลมี \"บันทึกชิ้นส่วนความสุข\" ให้ผู้อ่านบันทึกความสุขของตัวเอง",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38df.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38db",
+    "title": "แพ็กชุด Pocket Potters: ศาสตราจารย์ดัมเบิลดอร์ และ ลูนา เลิฟกู๊ด",
+    "author": "J.K. Rowling",
+    "category": [
+      "หนังสือสำหรับเยาวชน",
+      "นวนิยายสำหรับเยาวชน",
+      "แฮร์รี่ พอตเตอร์"
+    ],
+    "description": "หนังสือรวมทุกข้อมูลน่ารู้ของศาสตราจารย์อัลบัส ดัมเบิลดอร์และลูนา เลิฟกู๊ด ตัวละครในวรรณกรรมชุดแฮร์รี่ พอตเตอร์ ถ่ายทอดผ่านภาพประกอบสี่สีสวยงามจาก Paola Escobar และ Helen Brady ตั้งแต่รูปร่างหน้าตา ครอบครัว ความสามารถพิเศษ บุคลิกที่เป็นเอกลักษณ์ ความสัมพันธ์ มิตรภาพ ตลอดจนความช่วยเหลือที่พวกเขามีต่อแฮร์รี่ พอตเตอร์ เหมาะสำหรับแฟนนวนิยายและนักอ่านหน้าใหม่ที่อยากรู้จักโลกเวทมนตร์",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38db.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38dc",
+    "title": "Just One Thing สุขภาพดี แค่ทำทีละอย่าง",
+    "author": "Dr. Michael Mosley",
+    "category": [
+      "สุขภาพ",
+      "จิตวิทยาเชิงบวก",
+      "พัฒนาตนเอง"
+    ],
+    "description": "หนังสือจากพอดแคสต์ชื่อดังของ BBC ที่ขุดค้นสิ่งเล็กๆ ที่สามารถทำได้ในชีวิตประจำวัน แต่ให้ผลลัพธ์ที่ยิ่งใหญ่ต่อสุขภาพกายและสุขภาพจิต เช่น การรับประทานอาหารที่ดีต่อสุขภาพ เทคนิคการนอนที่ช่วยให้ร่างกายฟื้นตัวเร็วขึ้น หรือวิธีออกกำลังกายที่ใช้เวลาน้อยแต่ได้ประสิทธิภาพสูง",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38dc.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38da",
+    "title": "เรื่องที่ไม่มีใครสอนเราเกี่ยวกับความรัก",
+    "author": "Vex King",
+    "category": [
+      "จิตวิทยา",
+      "การพัฒนาตัวเอง"
+    ],
+    "description": "ความสัมพันธ์ที่ดีเริ่มต้นขึ้นจากการรักตัวเอง เมื่อเรารักตัวเองแล้ว เราจะให้และรับความรักได้อย่างเต็มที่ หนังสือเล่มนี้ช่วยให้เราค้นพบและรักษาความสัมพันธ์ในแบบที่ปรารถนาทั้งกับตนเองและกับผู้อื่น",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38da.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38d6",
+    "title": "FEARLESS ความกลัวสูญสิ้น \"ฉบับ Sprayed edges\"",
+    "author": "Lauren Roberts",
+    "category": [
+      "ทั่วไป"
+    ],
+    "description": "เพดิน เกรย์ เตรียมใจกลับมารับโทษประหาร แต่กลับต้องแต่งงานกับกษัตริย์แห่งอิลิยาทั้งที่นางสังหารบิดาเขา มงกุฎราชินีมาพร้อมหน้าที่ใหญ่หลวงในการกอบกู้บ้านเมืองและรวมผู้คนให้เป็นหนึ่ง ขณะที่ไค แอเซอร์ทำทุกวิถีทางเพื่อครองคู่กับนาง นี่คือบทสรุปของชุด The Powerless Trilogy",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38d6.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38d2",
+    "title": "อีกฟากด้านกระดานหก",
+    "author": "ศิวกานท์ ปทุมสูติ",
+    "category": [
+      "ทั่วไป"
+    ],
+    "description": "กวีนิพนธ์รางวัลซีไรต์ ปี 2568 รวมบทกวีของศิวกานท์ ปทุมสูติ จำนวน 56 สำนวน ใช้ฉันทลักษณ์รูปแบบกลอนเป็นหลัก ถ่ายทอดความซับซ้อนของชีวิตมนุษย์ การต่อสู้กับอำนาจในสังคม และการสร้างสมดุลระหว่างมนุษย์กับอำนาจ",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38d2.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38d5",
+    "title": "Brown Bear Wood วันแสนวุ่นในป่าใหญ่",
+    "author": "Rachel Piercey, Freya Hartas",
+    "category": [
+      "ทั่วไป"
+    ],
+    "description": "ยินดีต้อนรับสู่โลกของ Brown Bear Wood เจ้าหมีจะพาไปสำรวจทุกมุมในเมืองป่า มาดูกันว่าเหล่าสัตว์ใช้ชีวิตในแต่ละวันกันอย่างไร ผ่านนิทานคำกลอนแสนไพเราะ และเกมตามหา (Look & Find) ตลอดทั้งเล่ม",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38d5.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38be",
+    "title": "ALCHEMISED อัลคีไมสด์",
+    "author": "SenLinYu",
+    "category": [
+      "นวนิยายแฟนตาซี"
+    ],
+    "description": "ครั้งหนึ่ง เฮเลนา มาริโน เคยเป็นนักเล่นแร่แปรธาตุอนาคตไกล แต่หลังสงครามเธอกลับกลายเป็นนักโทษของทั้งสงครามและจิตใจตัวเอง สหายและพันธมิตรฝ่ายต่อต้านถูกสังหารอย่างทารุณ และโลกที่เธอเคยรู้จักพังทลาย เธอถูกส่งไปให้ไฮรีฟ หนึ่งในเนโครมันเซอร์ผู้ทรงอำนาจ เพื่อดึงความทรงจำที่ถูกปิดผนึก ท่ามกลางความลับดำมืดของคุกและผู้คุม",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38be.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38c0",
+    "title": "AI ปัญญาประดิษฐ์ : ชุด NANMEEBOOKS ชวนเปิด-ปิด",
+    "author": "Alek Frith และ Victoria M. William",
+    "category": [
+      "วิทยาศาสตร์"
+    ],
+    "description": "หนังสือความรู้มีกลไกที่จะพาไปทำความเข้าใจว่า AI คืออะไร และทำงานอย่างไร ค้นพบว่าหุ่นยนต์ ยานยนต์ไร้คนขับ และแอปพลิเคชันต่าง ๆ ใช้ AI กันอย่างไร รู้จักวิธีการเรียนรู้ของคอมพิวเตอร์ การจดจำใบหน้า การแปลภาษา การสร้างงานศิลปะ และการทำนายข้อมูล รวมถึงอนาคตและประวัติความเป็นมาของการพัฒนา AI",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38c0.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38cc",
+    "title": "Dear Traveler ขอให้เธอยินดีกับการหลงทางครั้งใหม่",
+    "author": "วิน นิมมานวรวุฒิ",
+    "category": [
+      "จิตวิทยา การพัฒนาตัวเอง",
+      "การพัฒนาตัวเอง/how to"
+    ],
+    "description": "ตั้งแต่ความเหงา การหลงทาง จนถึงการกลับมารักตัวเองอีกครั้ง ผ่านบทสนทนากับผู้คน เรื่องเล่าที่ได้พบเจอ และทางแยกที่เราต่างต้องเลือกเดินในชีวิต",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38cc.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38cf",
+    "title": "คิโยชิโกะ ออกเสียงช้าๆเป็นคำว่ากล้าหาญ",
+    "author": "ชิเงมัตสึ คิโยชิ",
+    "category": [
+      "วรรณกรรมเยาวชน"
+    ],
+    "description": "คิโยชิคือเด็กชายผู้ออกเสียงพยัญชนะบางตัวในภาษาญี่ปุ่นไม่ได้ และต้องย้ายเมืองบ่อยๆ จนเข้ากับเพื่อนใหม่ในโรงเรียนยาก ทว่าทุกอย่างเปลี่ยนไปเมื่อเขาได้เจอผู้คนมากมายในชีวิต ทั้งเข้ามารักษาหัวใจที่บอบช้ำและมอบความหมายใหม่ให้อุปสรรคที่กำลังเผชิญ จนเกิดเป็นความกล้าหาญที่จะเปลี่ยนชีวิตของเด็กชายไปตลอดกาล",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38cf.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38ce",
+    "title": "คิตะคิตะ คนพิสดารไขคดีพิศวง",
+    "author": "มิยาเบะ มิยูกิ",
+    "category": [
+      "นิยายลึกลับ สืบสวน ทริลเลอร์",
+      "นิยายทริลเลอร์/ฆาตกรรม"
+    ],
+    "description": "นวนิยายสืบสวนลึกลับย้อนยุคเอโดะ เมื่อลูกพี่เซ็งกิจิผู้คอยไขปริศนาให้ชาวบ้านล่วงลับไป เด็กหนุ่มหาบเร่คิตะอิจิจึงต้องออกสืบคดีแทน ท่ามกลางคดีประหลาดทั้งกระดานละเล่นต้องสาป เทพลึกลับ และโครงกระดูกปริศนา",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38ce.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38cd",
+    "title": "The Game 2 กระดานร้อยผี",
+    "author": "ข้าเจ้า",
+    "category": [
+      "นิยาย",
+      "นิยายลึกลับ สืบสวน ทริลเลอร์"
+    ],
+    "description": "หลังจากสูญเสียเพื่อนให้กับ \"เกมร้อยวิญญาณ\" เพราะความอยากรู้อยากเห็น แก้วกาญจน์ได้พบกับหลังนภา ทำให้เธอเห็นอีกด้านหนึ่งของสิริฌาผู้เป็นพี่สาว เกมที่มีทั้งชีวิตและวิญญาณเป็นเดิมพันกลับมาอีกครั้งเพื่อหาเหยื่อไปเป็นเครื่องเซ่นผี",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38cd.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38c7",
+    "title": "คืนปิดตายในหมู่บ้านอุซุคาวะ",
+    "author": "คุชิกิ ริอุ",
+    "category": [
+      "นิยาย",
+      "นิยายลึกลับ สืบสวน ทริลเลอร์"
+    ],
+    "description": "อิวาโมริพาลูกสาวไปเยี่ยมหลุมศพภรรยาที่หมู่บ้านอุซุคาวะ แต่จู่ ๆ ฝนตกหนักจนดินถล่มปิดทางเข้าออก ตอนนั้นเองที่มีคนพบศพชายคนหนึ่งในแอ่งโคลน ท่ามกลางหมู่บ้านที่ไม่มีทางออก ชาวบ้านกลับปิดปากเงียบ ไม่มีใครอยากรู้ตัวคนลงมือ อิวาโมริสัมผัสถึงความบ้าคลั่งที่ทวีความรุนแรงขึ้นเรื่อย ๆ",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38c7.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38c5",
+    "title": "ทฤษฎีปล่อยเขา",
+    "author": "Mel Robbins",
+    "category": [
+      "จิตวิทยา",
+      "การพัฒนาตนเอง"
+    ],
+    "description": "หนังสือแนะนำแนวทางการดำเนินชีวิตที่เน้นการปล่อยวางจากการพยายามควบคุมพฤติกรรมและความคิดของผู้อื่น โดยใช้หลักการ \"Let Them\" เพื่อยอมรับตัวตนของผู้อื่น และ \"Let Me\" เพื่อมุ่งเน้นพัฒนาตนเอง ช่วยลดการสูญเสียพลังงานไปกับสิ่งที่ควบคุมไม่ได้ พร้อมยกตัวอย่างการนำไปปรับใช้ในด้านการทำงาน ความสัมพันธ์ และการเลี้ยงดูบุตร",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38c5.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38c4",
+    "title": "วิทยาศาสตร์สุดหรรษากับคุณโคพาชู 1 ตอน มาช่วยกันรักษาระบบนิเวศของหมู่บ้านสายลมกันเถอะ (ปกอ่อน)",
+    "author": "ดาย็อง",
+    "category": [
+      "นิทาน/หนังสือเด็ก",
+      "แม่และเด็ก"
+    ],
+    "description": "ไข่ปริศนา สัตว์ลึกลับ และหมู่บ้านที่กลายเป็นทะเลทรายในชั่วข้ามคืน คุณสามารถไขคดีนี้ด้วยวิทยาศาสตร์ได้ไหม ร่วมผจญภัยไปกับโคพาชูและคู่หูของเขา",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38c4.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38c3",
+    "title": "Worthy",
+    "author": "Jamie Kern Lima",
+    "category": [
+      "จิตวิทยา",
+      "พัฒนาตนเอง"
+    ],
+    "description": "Worthy เขียนโดย Jamie Kern Lima ผู้ก่อตั้งแบรนด์เครื่องสำอาง IT Cosmetics เล่าถึงการเดินทางของชีวิตจากคนที่เคยไม่มั่นใจในตัวเอง สู่การสร้างธุรกิจจากศูนย์ หนังสือนำเสนอแนวทางการยอมรับและเห็นคุณค่าในตัวเอง ซึ่งเป็นกุญแจสำคัญที่ทำให้ชีวิตเปลี่ยนแปลงไปในทิศทางที่ดีขึ้น ทั้งด้านการงานและความสุขจากภายใน",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38c3.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38c2",
+    "title": "On Respect",
+    "author": "ดุจดาว วัฒนปกรณ์",
+    "category": [
+      "self-development",
+      "psychology"
+    ],
+    "description": "หนังสือว่าด้วย \"ความเคารพ\" หรือการให้เกียรติซึ่งกันและกันในฐานะรากฐานสำคัญของทุกความสัมพันธ์ ตั้งแต่ครอบครัว เพื่อน คู่รัก ไปจนถึงสังคมและโลกออนไลน์ โดยชี้ว่า Respect ไม่ใช่เพียงมารยาทภายนอก แต่คือการมองเห็นคุณค่าของกันและกัน เล่มยังชวนสำรวจว่าความเกรงใจแบบไทยต่างจาก Respect อย่างไร พร้อมแนวทางสื่อสารระหว่างเจเนอเรชันที่มองคำว่าให้เกียรติไม่เหมือนกัน",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38c2.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38ca",
+    "title": "หัวใจคุณหายไปไหนนะ",
+    "author": "โทฮาตะ ไคโตะ",
+    "category": [
+      "จิตวิทยา",
+      "พัฒนาตนเอง"
+    ],
+    "description": "คู่มือค้นหา ประกอบ และซ่อมแซมหัวใจ โดยนักจิตวิทยาคลินิกชื่อดังของญี่ปุ่น ผ่านเรื่องราวของผู้คนมากมายที่แวะเวียนเข้ามารับคำปรึกษาเพื่อซ่อมหัวใจที่ชำรุดให้กลับมาใช้การได้อีกครั้ง",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38ca.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  },
+  {
+    "_id": "6b1aaffe35a61767273b38c9",
+    "title": "เงินทอง โคตรง่าย",
+    "author": "ศิวกร ปล้องใหม",
+    "category": [
+      "การเงิน & พัฒนาตัวเอง"
+    ],
+    "description": "หนังสือการเงินที่กลั่นกรองเรื่องเงินให้เรียบง่าย ไม่ซับซ้อน และเน้นเฉพาะส่วนที่ต้องนำไปใช้จริง ครอบคลุมการออม การลงทุน และการวางแผนการเงินในชีวิตประจำวัน เหมาะสำหรับผู้เริ่มต้นที่อยากปรับมายด์เซตให้มองเรื่องเงินเป็นเรื่องสนุกและจัดการได้จริง",
+    "coverImage": "/book-covers/6b1aaffe35a61767273b38c9.jpg",
+    "stock": {
+      "total": 5,
+      "available": 5
+    },
+    "pricing": {
+      "day3": 35,
+      "day5": 50,
+      "day7": 65
+    },
+    "status": "Available"
+  }
 ];
+
+const localCoverById = new Map<string, string>(
+  mockBooks.map((book) => [book._id, book.coverImage])
+);
+
+/**
+ * ใช้ภาพปกหนังสือที่เก็บไว้ในเครื่อง (optimized local cover) แทน URL ภายนอกหากมีตรงกับ ID
+ * ช่วยให้โหลดภาพปกได้ไวขึ้นมากทั้งโหมดออนไลน์และออฟไลน์
+ */
+export function withFastLocalCover(book: Book): Book {
+  const localCover = localCoverById.get(book._id);
+  return localCover ? { ...book, coverImage: localCover } : book;
+}
 
 export function getMockBooks(params?: { search?: string; category?: string }): Book[] {
   let result = mockBooks;
   if (params?.search?.trim()) {
     const term = params.search.trim().toLocaleLowerCase();
-    result = result.filter((book) => `${book.title} ${book.author} ${book.category.join(' ')}`.toLocaleLowerCase().includes(term));
+    result = result.filter((book) =>
+      `${book.title} ${book.author} ${book.category.join(' ')}`
+        .toLocaleLowerCase()
+        .includes(term)
+    );
   }
   if (params?.category && params.category !== 'ทั้งหมด') {
     result = result.filter((book) => book.category.includes(params.category!));

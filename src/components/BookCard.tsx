@@ -38,7 +38,6 @@ export default function BookCard({
               alt={book.title}
               loading="lazy"
               decoding="async"
-              fetchPriority="low"
               className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.015]"
             />
           ) : (

@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { RENTAL_DAYS_OPTIONS } from '@/lib/constants';
 import type { Book } from '@/lib/types';
-import { getMockBookById } from '@/lib/mock-books';
+import { getMockBookById, withFastLocalCover } from '@/lib/mock-books';
 import {
   addToCart,
   getFavoriteBookIds,
@@ -30,8 +30,9 @@ export default function BookDetailPage() {
     const fetchBook = async () => {
       try {
         const res = await api.get<Book>(`/books/${params.id}`);
-        setBook(res.data);
-        setIsFavorite(getFavoriteBookIds().includes(res.data._id));
+        const normalized = withFastLocalCover(res.data);
+        setBook(normalized);
+        setIsFavorite(getFavoriteBookIds().includes(normalized._id));
       } catch {
         const mockBook = getMockBookById(String(params.id));
         if (mockBook) {
