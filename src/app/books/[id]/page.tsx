@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { RENTAL_DAYS_OPTIONS } from '@/lib/constants';
 import type { Book } from '@/lib/types';
+import { getMockBookById } from '@/lib/mock-books';
 import {
   addToCart,
   getFavoriteBookIds,
@@ -32,8 +33,14 @@ export default function BookDetailPage() {
         setBook(res.data);
         setIsFavorite(getFavoriteBookIds().includes(res.data._id));
       } catch {
-        alert('ไม่พบข้อมูลหนังสือเล่มนี้');
-        router.push('/');
+        const mockBook = getMockBookById(String(params.id));
+        if (mockBook) {
+          setBook(mockBook);
+          setIsFavorite(getFavoriteBookIds().includes(mockBook._id));
+        } else {
+          alert('ไม่พบข้อมูลหนังสือเล่มนี้');
+          router.push('/');
+        }
       } finally {
         setLoading(false);
       }

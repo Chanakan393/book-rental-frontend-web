@@ -1,5 +1,6 @@
 import axios from 'axios';
 import type { Book } from './types';
+import { getMockBooks } from './mock-books';
 
 /**
  * Axios instance หลักสำหรับเชื่อมต่อ Backend API
@@ -63,6 +64,7 @@ export async function fetchBooksCached(params?: {
       });
       return res.data;
     })
+    .catch(() => getMockBooks(params))
     .finally(() => {
       inflightRequests.delete(key);
     });

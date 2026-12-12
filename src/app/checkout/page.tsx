@@ -4,6 +4,7 @@ import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import type { Book } from '@/lib/types';
+import { getMockBookById } from '@/lib/mock-books';
 import { extractApiErrorMessage, getRentalPriceByDays } from '@/lib/utils';
 import { IconArrowLeft, IconBookOpen, IconCheck } from '@/components/Icons';
 
@@ -35,7 +36,9 @@ function CheckoutContent() {
         setBook(res.data);
       } catch (error) {
         console.error(error);
-        setLoadError('ไม่พบข้อมูลหนังสือเล่มนี้ หรือไม่สามารถโหลดข้อมูลได้');
+        const mockBook = getMockBookById(bookId);
+        if (mockBook) setBook(mockBook);
+        else setLoadError('ไม่พบข้อมูลหนังสือเล่มนี้ หรือไม่สามารถโหลดข้อมูลได้');
       } finally {
         setLoading(false);
       }
