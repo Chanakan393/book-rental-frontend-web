@@ -1,54 +1,107 @@
-// src/app/login/page.tsx
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { api } from '@/lib/api';
+import { extractApiErrorMessage } from '@/lib/utils';
+import { HeroReadingLampArtwork } from '@/components/LampIllustrations';
 
+/**
+ * หน้าเข้าสู่ระบบแบบ Editorial Split Layout (Page 10 — Login)
+ */
 export default function LoginPage() {
   const [account, setAccount] = useState('');
   const [password, setPassword] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
+  /**
+   * ส่งข้อมูลเข้าสู่ระบบไปยัง Backend และบันทึก Token/User ลง localStorage
+   */
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitting(true);
     try {
-      // ยิง API ไปที่หลังบ้าน (รองรับทั้ง username และ email ในช่อง account)
       const res = await api.post('/auth/login', { account, password });
-      
-      // เก็บ Token และข้อมูล User ลงเครื่อง
+
       localStorage.setItem('access_token', res.data.access_token);
       localStorage.setItem('refresh_token', res.data.refresh_token);
       localStorage.setItem('user', JSON.stringify(res.data.user));
-      
+
       alert('เข้าสู่ระบบสำเร็จ!');
-      window.location.href = '/'; // กลับหน้าแรกและรีเฟรช Navbar
-    } catch (error: any) {
-      alert(error.response?.data?.message || 'ข้อมูลเข้าสู่ระบบไม่ถูกต้อง');
+      window.location.href = '/';
+    } catch (error) {
+      alert(extractApiErrorMessage(error, 'ข้อมูลเข้าสู่ระบบไม่ถูกต้อง'));
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-[80vh] flex items-center justify-center bg-gray-50">
-      <div className="bg-white p-8 rounded-xl shadow-md w-full max-w-md border border-gray-100">
-        <h1 className="text-2xl font-bold text-center mb-6 text-gray-800">เข้าสู่ระบบ</h1>
-        <form onSubmit={handleLogin} className="flex flex-col gap-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Username หรือ Email</label>
-            <input 
-              type="text" required value={account} onChange={(e) => setAccount(e.target.value)}
-              className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-300 focus:outline-none"
-            />
+    <div className="min-h-[82vh] bg-[#FFFFFF] flex items-center justify-center py-10 px-4 sm:px-6">
+      <div className="w-full max-w-4xl border border-[#EAE7E2] rounded-lg overflow-hidden grid grid-cols-1 md:grid-cols-2 bg-[#FFFFFF]">
+        {/* ฝั่งซ้าย: ภาพโคมไฟและกองหนังสือ */}
+        <div className="hidden md:flex flex-col items-center justify-center p-10 bg-[#FFFEFC] border-r border-[#EAE7E2] text-center">
+          <HeroReadingLampArtwork className="w-full max-w-[280px] h-auto" />
+          <p className="mt-5 font-serif text-lg font-semibold text-[#292522]">
+            ยินดีต้อนรับกลับสู่ The Reading Corner
+          </p>
+          <p className="mt-1 text-xs text-[#78716C] max-w-xs">
+            เข้าสู่ระบบเพื่อเช่าหนังสือเล่มโปรด ติดตามกำหนดคืน และจัดการรายการโปรดของคุณ
+          </p>
+        </div>
+
+        {/* ฝั่งขวา: ฟอร์มเข้าสู่ระบบ */}
+        <div className="p-7 sm:p-10 flex flex-col justify-center">
+          <div className="mb-7">
+            <h1 className="font-serif text-2xl font-semibold text-[#292522]">เข้าสู่ระบบ</h1>
+            <p className="text-xs text-[#78716C] mt-1">
+              เข้าสู่บัญชีสมาชิก BookRental ด้วยชื่อผู้ใช้งานหรืออีเมล
+            </p>
           </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">รหัสผ่าน</label>
-            <input 
-              type="password" required value={password} onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-300 focus:outline-none"
-            />
-          </div>
-          <button type="submit" className="w-full bg-blue-600 text-white py-2.5 rounded-lg font-semibold hover:bg-blue-700 transition mt-2">
-            เข้าสู่ระบบ
-          </button>
-        </form>
+
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-[#292522] mb-1.5">
+                ชื่อผู้ใช้งาน หรือ อีเมล
+              </label>
+              <input
+                type="text"
+                required
+                value={account}
+                onChange={(e) => setAccount(e.target.value)}
+                placeholder="กรอกชื่อผู้ใช้งานหรืออีเมล"
+                className="w-full px-3.5 py-2.5 bg-[#FFFFFF] border border-[#EAE7E2] rounded-md text-sm text-[#292522] placeholder:text-[#78716C] focus:border-[#E87518] focus:outline-none transition-colors"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#292522] mb-1.5">รหัสผ่าน</label>
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full px-3.5 py-2.5 bg-[#FFFFFF] border border-[#EAE7E2] rounded-md text-sm text-[#292522] placeholder:text-[#78716C] focus:border-[#E87518] focus:outline-none transition-colors"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="w-full py-3 bg-[#E87518] text-[#FFFFFF] text-sm font-medium rounded-md hover:bg-[#C95D0B] transition-colors cursor-pointer disabled:opacity-60 mt-2"
+            >
+              {submitting ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบ'}
+            </button>
+          </form>
+
+          <p className="mt-6 text-center text-xs text-[#78716C]">
+            ยังไม่มีบัญชีสมาชิก?{' '}
+            <Link href="/register" className="font-semibold text-[#292522] hover:underline">
+              สมัครสมาชิกใหม่
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );

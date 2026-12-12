@@ -1,240 +1,303 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { api } from '@/lib/api';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { api, fetchBooksCached, invalidateBooksCache } from '@/lib/api';
+import type { Book, User } from '@/lib/types';
+import {
+  extractApiErrorMessage,
+  getFavoriteBookIds,
+  getStoredUser,
+  toggleFavoriteBookId,
+} from '@/lib/utils';
+import BookCard from '@/components/BookCard';
+import HeroBanner from '@/components/HeroBanner';
+import { IconArrowRight, IconBookOpen, IconPlus } from '@/components/Icons';
+import {
+  ArchitecturalLampIllustration,
+  DeskLampIllustration,
+  FloorLampIllustration,
+  PendantLampIllustration,
+  ReadingLampIllustration,
+  SpotlightIllustration,
+} from '@/components/LampIllustrations';
 
-// Interface ตรงกับ Backend (Book Entity)
-interface Book {
-  _id: string;
-  title: string;
-  author: string;
-  category: string;
-  description: string;
-  coverImage: string;
-  stock: { total: number; available: number };
-  pricing: { day3: number; day5: number; day7: number };
-  status: string;
-}
+/**
+ * 6 หมวดหมู่หลักพร้อมโคมไฟประจำหมวดและสีตามแนวทาง The Reading Corner
+ */
+const FEATURED_LAMP_CATEGORIES = [
+  {
+    name: 'นิยายและวรรณกรรม',
+    queryCategory: 'นิยาย (Novel)',
+    bg: '#FDE4BE',
+    Lamp: DeskLampIllustration,
+  },
+  {
+    name: 'ความรู้ทั่วไป',
+    queryCategory: 'ความรู้ทั่วไป',
+    bg: '#E8E3F5',
+    Lamp: PendantLampIllustration,
+  },
+  {
+    name: 'พัฒนาตนเอง',
+    queryCategory: 'การพัฒนาตนเอง (How To)',
+    bg: '#FDEBA8',
+    Lamp: ReadingLampIllustration,
+  },
+  {
+    name: 'ธุรกิจและการเงิน',
+    queryCategory: 'บริหารธุรกิจ',
+    bg: '#F7DCE0',
+    Lamp: SpotlightIllustration,
+  },
+  {
+    name: 'มังงะและการ์ตูน',
+    queryCategory: 'มังงะ (Manga)',
+    bg: '#DCEBF7',
+    Lamp: FloorLampIllustration,
+  },
+  {
+    name: 'เทคโนโลยี',
+    queryCategory: 'คอมพิวเตอร์ / โปรแกรมมิ่ง',
+    bg: '#DFF3EA',
+    Lamp: ArchitecturalLampIllustration,
+  },
+];
 
+/**
+ * หน้าแรกของเว็บไซต์ (The Reading Corner)
+ * ประกอบด้วย Hero พร้อมโคมไฟอ่านหนังสือ, 6 หมวดหมู่โคมไฟ, หนังสือแนะนำ และหนังสือมาใหม่
+ */
 export default function Home() {
   const router = useRouter();
   const [books, setBooks] = useState<Book[]>([]);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [user, setUser] = useState<{ username: string; role: string } | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [favorites, setFavorites] = useState<string[]>([]);
 
-  // State สำหรับ Modal เลือกวันเช่า
-  const [selectedBook, setSelectedBook] = useState<Book | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-
-  // ดึงข้อมูล User จาก LocalStorage
+  // โหลดข้อมูลผู้ใช้และรายการโปรดจาก localStorage
   useEffect(() => {
-    const userData = localStorage.getItem('user');
-    if (userData) {
-      setUser(JSON.parse(userData));
-    }
+    setUser(getStoredUser());
+    setFavorites(getFavoriteBookIds());
+  }, []);
+
+  // ดึงรายการหนังสือทั้งหมดจาก Backend
+  useEffect(() => {
     fetchBooks();
   }, []);
 
-  // ฟังก์ชันดึงข้อมูลหนังสือ (รองรับ Query Search)
-  const fetchBooks = async (search: string = '') => {
+  /**
+   * ดึงรายการหนังสือจาก Backend API (พร้อมระบบ Cache ลดการติด 429)
+   */
+  const fetchBooks = async () => {
     setLoading(true);
+    setErrorMsg(null);
     try {
-      const response = await api.get(`/books${search ? `?search=${search}` : ''}`);
-      setBooks(response.data);
+      const data = await fetchBooksCached();
+      setBooks(data);
     } catch (error) {
-      console.error('Error fetching books:', error);
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      setErrorMsg(
+        status === 429
+          ? 'มีการเรียกข้อมูลถี่เกินไป กรุณารอสักครู่แล้วกดลองใหม่'
+          : 'ไม่สามารถโหลดรายการหนังสือได้ในขณะนี้'
+      );
     } finally {
       setLoading(false);
     }
   };
 
+  /**
+   * นำทางไปยังหน้าหนังสือทั้งหมดพร้อมคำค้นหา
+   */
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    fetchBooks(searchTerm);
+    const q = searchTerm.trim();
+    router.push(q ? `/books?search=${encodeURIComponent(q)}` : '/books');
   };
 
-  // ฟังก์ชันลบหนังสือ (Admin Only)
+  /**
+   * สลับสถานะรายการโปรดของหนังสือ
+   */
+  const handleToggleFavorite = (bookId: string) => {
+    setFavorites(toggleFavoriteBookId(bookId));
+  };
+
+  /**
+   * ลบหนังสือออกจากระบบ (สำหรับผู้ดูแลระบบ)
+   */
   const handleDeleteBook = async (id: string) => {
     if (!confirm('คุณแน่ใจหรือไม่ที่จะลบหนังสือเล่มนี้ออกจากระบบ?')) return;
     try {
       await api.delete(`/books/${id}`);
+      invalidateBooksCache();
       alert('ลบหนังสือเรียบร้อยแล้ว');
-      fetchBooks(); // รีโหลดข้อมูล
-    } catch (error: any) {
-      alert(error.response?.data?.message || 'ไม่สามารถลบได้ เนื่องจากหนังสืออาจติดรายการเช่าอยู่');
+      fetchBooks();
+    } catch (error) {
+      alert(extractApiErrorMessage(error, 'ไม่สามารถลบได้'));
     }
   };
 
-  // ฟังก์ชันเช็ค Login ก่อนเปิด Modal ยืม
-  const handleRentClick = (book: Book) => {
-    const token = localStorage.getItem('access_token');
-    if (!token) {
-      alert('กรุณาเข้าสู่ระบบก่อนยืมหนังสือ');
-      router.push('/login');
-      return;
-    }
-    setSelectedBook(book);
-    setIsModalOpen(true);
-  };
-
-  // ย้ายไปหน้า Checkout
-  const handleSelectDays = (days: number) => {
-    setIsModalOpen(false);
-    router.push(`/checkout?bookId=${selectedBook?._id}&days=${days}`);
-  };
+  const recommendedBooks = books.slice(0, 8);
+  const recentBooks = [...books].reverse().slice(0, 5);
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-12">
-      {/* Hero Section & Search */}
-      <section className="bg-blue-600 text-white py-12 px-6 mb-8 shadow-md">
-        <div className="max-w-6xl mx-auto text-center">
-          <h1 className="text-4xl font-bold mb-4">ระบบยืม-คืนหนังสือออนไลน์</h1>
-          <p className="text-blue-100 mb-8 text-lg">ค้นหาหนังสือที่คุณอยากอ่าน แล้วกดยืมได้เลย!</p>
-          
-          <form onSubmit={handleSearch} className="max-w-2xl mx-auto flex gap-2">
-            <input 
-              type="text" 
-              placeholder="ค้นหาชื่อหนังสือ..." 
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="flex-1 px-4 py-3 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-300"
-            />
-            <button 
-              type="submit" 
-              className="px-6 py-3 bg-gray-900 text-white font-semibold rounded-lg hover:bg-gray-800 transition"
+    <div className="min-h-screen bg-[#FFFFFF]">
+      {/* 1. Hero Section */}
+      <HeroBanner
+        searchTerm={searchTerm}
+        onSearchTermChange={setSearchTerm}
+        onSubmit={handleSearch}
+      />
+
+      {/* 2. Category Section: 6 หมวดหมู่พร้อมโคมไฟ Flat Illustration ประจำสี */}
+      <section className="mx-auto max-w-[1280px] px-4 sm:px-6 pt-8 sm:pt-12 pb-4 sm:pb-6">
+        <div className="flex items-end justify-between gap-4 mb-4 sm:mb-6">
+          <div>
+            <h2 className="text-lg sm:text-xl font-semibold text-[#292522]">เลือกตามหมวดหมู่</h2>
+            <p className="text-xs text-[#78716C] mt-1">
+              ค้นหาหนังสือตามบรรยากาศการอ่านที่คุณชื่นชอบ
+            </p>
+          </div>
+          <Link
+            href="/books"
+            className="inline-flex items-center gap-1 text-xs font-medium text-[#292522] hover:underline underline-offset-4"
+          >
+            ดูทุกหมวดหมู่
+            <IconArrowRight size={14} />
+          </Link>
+        </div>
+
+        <div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 snap-x snap-mandatory sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-3.5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-6">
+          {FEATURED_LAMP_CATEGORIES.map(({ name, queryCategory, bg, Lamp }, index) => (
+            <Link
+              key={name}
+              href={`/books?category=${encodeURIComponent(queryCategory)}`}
+              style={{ backgroundColor: bg, animationDelay: `${index * 60}ms` }}
+              className="group min-w-[138px] snap-start rounded-xl border border-[#EAE7E2]/80 p-4 hover:-translate-y-1 hover:shadow-md transition-all duration-200 flex flex-col items-center justify-between min-h-[126px] animate-fade-up sm:min-w-0"
             >
-              ค้นหา
-            </button>
-          </form>
+              <Lamp className="w-12 h-12 shrink-0 group-hover:scale-110 transition-transform duration-200" />
+              <span className="mt-2.5 text-xs sm:text-[13px] font-semibold text-[#292522] text-center">
+                {name}
+              </span>
+            </Link>
+          ))}
         </div>
       </section>
 
-      <main className="max-w-6xl mx-auto px-6">
-        <div className="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
-          <h2 className="text-2xl font-semibold text-gray-800">รายการหนังสือทั้งหมด</h2>
-          
-          {/* ➕ ปุ่มเพิ่มหนังสือสำหรับ Admin */}
-          {user?.role === 'admin' && (
-            <button 
-              onClick={() => router.push('/admin/manage-book/new')}
-              className="px-6 py-2 bg-green-600 text-white font-bold rounded-lg hover:bg-green-700 transition flex items-center gap-2"
+      {/* 3. Recommended Books Grid (หนังสือเป็นพระเอก) */}
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8 sm:py-10">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 pb-4 border-b border-[#EAE7E2]">
+          <div>
+            <h2 className="text-lg sm:text-xl font-semibold text-[#292522]">หนังสือแนะนำ</h2>
+            <p className="text-xs text-[#78716C] mt-1">คัดสรรหนังสือยอดนิยมพร้อมให้เช่าวันนี้</p>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {user?.role === 'admin' && (
+              <button
+                onClick={() => router.push('/admin/manage-book/new')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#20A66A] text-[#FFFFFF] text-xs font-medium rounded-md hover:opacity-90 transition-opacity cursor-pointer"
+              >
+                <IconPlus size={15} />
+                เพิ่มหนังสือใหม่
+              </button>
+            )}
+            <Link
+              href="/books"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#292522] hover:underline underline-offset-4"
             >
-              <span>➕ เพิ่มหนังสือใหม่</span>
-            </button>
-          )}
+              ดูหนังสือทั้งหมด
+              <IconArrowRight size={14} />
+            </Link>
+          </div>
         </div>
 
         {loading ? (
-          <div className="flex justify-center items-center h-40">
-            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600"></div>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div
+                key={i}
+                className="border border-[#EAE7E2] rounded-lg overflow-hidden animate-pulse"
+              >
+                <div className="aspect-[2/3] bg-[#F7F3ED]" />
+                <div className="p-4 space-y-2.5">
+                  <div className="h-4 bg-[#F7F3ED] rounded w-3/4" />
+                  <div className="h-3 bg-[#F7F3ED] rounded w-1/2" />
+                  <div className="h-8 bg-[#F7F3ED] rounded mt-3" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : errorMsg ? (
+          <div className="border border-[#EAE7E2] rounded-lg py-16 px-6 text-center">
+            <p className="text-sm font-medium text-[#292522]">{errorMsg}</p>
+            <button
+              type="button"
+              onClick={fetchBooks}
+              className="mt-4 px-4 py-2 bg-[#E87518] text-[#FFFFFF] text-xs font-medium rounded-md hover:bg-[#C95D0B] transition-colors cursor-pointer"
+            >
+              ลองใหม่อีกครั้ง
+            </button>
+          </div>
+        ) : books.length === 0 ? (
+          <div className="border border-[#EAE7E2] rounded-lg py-16 px-6 text-center">
+            <div className="w-11 h-11 rounded-md bg-[#F7F3ED] text-[#78716C] flex items-center justify-center mx-auto mb-3">
+              <IconBookOpen size={20} />
+            </div>
+            <p className="text-sm font-medium text-[#292522]">ยังไม่มีหนังสือในระบบ</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-            {books.map((book) => {
-              const isAvailable = book.stock?.available > 0 && String(book.status).toLowerCase() === 'available';
-
-              return (
-                <div key={book._id} className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-lg transition-shadow duration-300 flex flex-col">
-                  {/* รูปปก */}
-                  <div className="relative aspect-[3/4] bg-gray-200 overflow-hidden">
-                    {book.coverImage ? (
-                      <img src={book.coverImage} alt={book.title} className="w-full h-full object-cover" />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-gray-400">ไม่มีรูปภาพ</div>
-                    )}
-                    <div className="absolute top-2 left-2 bg-black/70 text-white text-[10px] font-bold px-2 py-1 rounded backdrop-blur-sm uppercase">
-                      {book.category || 'ทั่วไป'}
-                    </div>
-                  </div>
-
-                  <div className="p-4 flex flex-col flex-1">
-                    <h3 className="text-lg font-bold text-gray-800 line-clamp-2 leading-tight mb-1" title={book.title}>
-                      {book.title}
-                    </h3>
-                    <p className="text-sm text-gray-500 mb-3">ผู้แต่ง: {book.author}</p>
-                    
-                    <div className="mt-auto">
-                      <div className="flex justify-between items-center text-xs mb-4">
-                        <span className="text-gray-600">
-                          คงเหลือ: <strong className={book.stock?.available > 0 ? 'text-green-600' : 'text-red-500'}>
-                            {book.stock?.available || 0}
-                          </strong>/{book.stock?.total || 0}
-                        </span>
-                        <span className="text-blue-600 font-bold">
-                          เริ่ม {book.pricing?.day3 || 0}฿
-                        </span>
-                      </div>
-
-                      {/* 🛠️ ปุ่มเปลี่ยนตาม Role */}
-                      {user?.role === 'admin' ? (
-                        <div className="flex gap-2">
-                          <button 
-                            onClick={() => router.push(`/admin/manage-book/${book._id}`)}
-                            className="flex-1 py-2 bg-amber-500 text-white text-xs font-bold rounded-lg hover:bg-amber-600 transition"
-                          >
-                            แก้ไข
-                          </button>
-                          <button 
-                            onClick={() => handleDeleteBook(book._id)}
-                            className="px-3 py-2 bg-red-50 text-red-600 text-xs font-bold rounded-lg hover:bg-red-100 transition border border-red-100"
-                          >
-                            ลบ
-                          </button>
-                        </div>
-                      ) : (
-                        isAvailable ? (
-                          <button 
-                            onClick={() => handleRentClick(book)}
-                            className="w-full py-2.5 bg-blue-600 text-white text-sm font-semibold rounded-lg hover:bg-blue-700 transition active:scale-[0.98]"
-                          >
-                            ยืมหนังสือ
-                          </button>
-                        ) : (
-                          <button disabled className="w-full py-2.5 bg-gray-100 text-gray-500 text-sm font-semibold rounded-lg cursor-not-allowed">
-                            หมดชั่วคราว
-                          </button>
-                        )
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+            {recommendedBooks.map((book) => (
+              <BookCard
+                key={book._id}
+                book={book}
+                isAdmin={user?.role === 'admin'}
+                isFavorite={favorites.includes(book._id)}
+                onToggleFavorite={handleToggleFavorite}
+                onEdit={(id) => router.push(`/admin/manage-book/${id}`)}
+                onDelete={handleDeleteBook}
+              />
+            ))}
           </div>
         )}
-      </main>
+      </section>
 
-      {/* --- Modal เลือกวันเช่า (สำหรับ Member) --- */}
-      {isModalOpen && selectedBook && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center backdrop-blur-sm p-4 animate-in fade-in duration-300">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 relative">
-            <button 
-              onClick={() => setIsModalOpen(false)}
-              className="absolute top-4 right-4 text-gray-400 hover:text-gray-600"
-            >
-              ✕
-            </button>
-            <h3 className="text-xl font-bold mb-2 text-gray-800">เลือกระยะเวลาการเช่า</h3>
-            <p className="text-gray-600 mb-6 text-sm">เล่มที่คุณเลือก: <span className="font-bold text-blue-600">{selectedBook.title}</span></p>
-
-            <div className="flex flex-col gap-3">
-              {[3, 5, 7].map((day) => (
-                <button 
-                  key={day}
-                  onClick={() => handleSelectDays(day)} 
-                  className="flex justify-between items-center p-4 border rounded-xl hover:border-blue-500 hover:bg-blue-50 transition group"
-                >
-                  <span className="font-medium text-gray-800 group-hover:text-blue-700">เช่า {day} วัน</span>
-                  <span className="text-blue-600 font-bold">
-                    {(selectedBook.pricing as any)[`day${day}`]}฿
-                  </span>
-                </button>
-              ))}
+      {/* 4. Recently Added Books (มาใหม่ล่าสุด) */}
+      {!loading && recentBooks.length > 0 && (
+        <section className="max-w-[1280px] mx-auto px-4 sm:px-6 pt-4 pb-10">
+          <div className="flex items-end justify-between gap-4 mb-6 pb-4 border-b border-[#EAE7E2]">
+            <div>
+              <h2 className="text-lg sm:text-xl font-semibold text-[#292522]">หนังสือมาใหม่ล่าสุด</h2>
+              <p className="text-xs text-[#78716C] mt-1">อัปเดตเข้าชั้นหนังสือพร้อมให้เช่าก่อนใคร</p>
             </div>
+            <Link
+              href="/books"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#292522] hover:underline underline-offset-4"
+            >
+              ดูทั้งหมด
+              <IconArrowRight size={14} />
+            </Link>
           </div>
-        </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-5">
+            {recentBooks.map((book) => (
+              <BookCard
+                key={`recent-${book._id}`}
+                book={book}
+                isAdmin={user?.role === 'admin'}
+                isFavorite={favorites.includes(book._id)}
+                onToggleFavorite={handleToggleFavorite}
+                onEdit={(id) => router.push(`/admin/manage-book/${id}`)}
+                onDelete={handleDeleteBook}
+              />
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );

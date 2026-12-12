@@ -1,0 +1,55 @@
+
+> book-rental-api@0.0.1 start:prod
+> node dist/main
+
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [NestFactory] Starting Nest application...
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [InstanceLoader] MongooseModule dependencies initialized +20ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [InstanceLoader] PassportModule dependencies initialized +1ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [InstanceLoader] CloudinaryModule dependencies initialized +1ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [InstanceLoader] ConfigHostModule dependencies initialized +1ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [InstanceLoader] ThrottlerModule dependencies initialized +1ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [InstanceLoader] ConfigModule dependencies initialized +2ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [InstanceLoader] ConfigModule dependencies initialized +0ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [InstanceLoader] AppModule dependencies initialized +0ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [InstanceLoader] JwtModule dependencies initialized +21ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [InstanceLoader] MongooseCoreModule dependencies initialized +35ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [InstanceLoader] MongooseModule dependencies initialized +3ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [InstanceLoader] MongooseModule dependencies initialized +1ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [InstanceLoader] MongooseModule dependencies initialized +0ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [InstanceLoader] MongooseModule dependencies initialized +0ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [InstanceLoader] UsersModule dependencies initialized +2ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [InstanceLoader] RentalsModule dependencies initialized +1ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [InstanceLoader] BooksModule dependencies initialized +0ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [InstanceLoader] PaymentModule dependencies initialized +1ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [InstanceLoader] AuthModule dependencies initialized +0ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RoutesResolver] AuthController {/auth}: +28ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RouterExplorer] Mapped {/auth/profile, GET} route +4ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RouterExplorer] Mapped {/auth/login, POST} route +0ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RouterExplorer] Mapped {/auth/logout, POST} route +1ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RouterExplorer] Mapped {/auth/refresh, POST} route +0ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RoutesResolver] UsersController {/users}: +1ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RouterExplorer] Mapped {/users/register, POST} route +0ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RouterExplorer] Mapped {/users/me, GET} route +1ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RouterExplorer] Mapped {/users/:id, PATCH} route +0ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RouterExplorer] Mapped {/users, GET} route +0ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RouterExplorer] Mapped {/users/:id, GET} route +1ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RoutesResolver] BooksController {/books}: +0ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RouterExplorer] Mapped {/books, GET} route +1ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RouterExplorer] Mapped {/books/:id, GET} route +0ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RouterExplorer] Mapped {/books, POST} route +1ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RouterExplorer] Mapped {/books/:id, PATCH} route +0ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RouterExplorer] Mapped {/books/:id, DELETE} route +0ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RouterExplorer] Mapped {/books/upload-cover, POST} route +1ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RoutesResolver] RentalsController {/rentals}: +0ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RouterExplorer] Mapped {/rentals/rent, POST} route +0ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RouterExplorer] Mapped {/rentals/my-history, GET} route +1ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RouterExplorer] Mapped {/rentals/:id/cancel, PATCH} route +0ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RouterExplorer] Mapped {/rentals/dashboard, GET} route +1ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RouterExplorer] Mapped {/rentals/:id/pickup, PATCH} route +0ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RouterExplorer] Mapped {/rentals/history/:userId, GET} route +0ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RouterExplorer] Mapped {/rentals/:id/return, PATCH} route +1ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RoutesResolver] PaymentController {/payment}: +0ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RouterExplorer] Mapped {/payment/upload, POST} route +0ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RouterExplorer] Mapped {/payment/pending, GET} route +0ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [RouterExplorer] Mapped {/payment/verify/:id, PATCH} route +1ms
+[Nest] 36100  - 13/12/2569 00:06:32     LOG [NestApplication] Nest application successfully started +2ms

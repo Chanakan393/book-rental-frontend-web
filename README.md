@@ -1,36 +1,165 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BookRental — The Reading Corner
 
-## Getting Started
+เว็บแอปพลิเคชันสำหรับค้นหาและเช่าหนังสือออนไลน์ ผู้ใช้สามารถเลือกหนังสือ เลือกระยะเวลาเช่า ชำระเงินผ่านขั้นตอน PromptPay QR แบบจำลอง และติดตามสถานะการเช่าได้ในบัญชีสมาชิก รองรับการใช้งานทั้งบน **Desktop** และ **Mobile**
 
-First, run the development server:
+---
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## คำอธิบายโปรเจค
+
+#### ภาพรวม
+
+BookRental ออกแบบให้การเช่าหนังสือเป็นขั้นตอนที่เข้าใจง่าย ตั้งแต่สมัครสมาชิก เลือกหนังสือ ไปจนถึงติดตามรายการเช่า หน้าเว็บเชื่อมต่อ REST API สำหรับข้อมูลหนังสือ สมาชิก การเช่า และการชำระเงิน โดยหน้าร้านรองรับการใช้งานแบบ Responsive ทั้ง Desktop และ Mobile
+
+> **หมายเหตุ:** ระบบ PromptPay QR ในโปรเจกต์นี้เป็นข้อมูลจำลองสำหรับสาธิต ไม่ได้ทำธุรกรรมหรือโอนเงินจริง
+
+#### ฟีเจอร์หลัก
+
+- สมัครสมาชิกและจัดเก็บที่อยู่สำหรับจัดส่ง
+- เข้าสู่ระบบด้วยชื่อผู้ใช้หรืออีเมล
+- ค้นหา กรองหมวดหมู่ และเรียงลำดับหนังสือ
+- ดูรายละเอียดหนังสือ ราคา และเลือกระยะเวลาเช่า 3, 5 หรือ 7 วัน
+- เพิ่มหนังสือเข้ารายการโปรดและตะกร้าเช่า
+- ตรวจสอบรายการและสรุปยอดก่อนยืนยันการเช่า (Cart & Checkout)
+- แสดง PromptPay QR แบบจำลองและแนบหลักฐานการชำระเงินเพื่อรอตรวจสอบ
+- ตรวจสอบประวัติและสถานะการเช่า รวมถึงกำหนดคืน
+- จัดการหนังสือและสมาชิกสำหรับผู้ดูแลระบบ
+
+#### เทคโนโลยีที่ใช้
+
+- **Next.js 16** — routing และโครงสร้างแอปด้วย App Router
+- **React 19** — ส่วนติดต่อผู้ใช้แบบ component
+- **TypeScript 5** — ระบุชนิดข้อมูลและช่วยตรวจข้อผิดพลาดระหว่างพัฒนา
+- **Tailwind CSS 4** — จัดรูปแบบและรองรับ responsive layout
+- **Axios** — เชื่อมต่อ Backend REST API
+- **Node.js / npm** — สภาพแวดล้อมและเครื่องมือจัดการ dependencies
+
+#### สไตล์และเทคนิค UI/UX
+
+- แนวทาง **Modern Editorial Bookstore** ให้ปกหนังสือเป็นจุดเด่น
+- ใช้โทนสีครีม ส้ม และน้ำตาล สื่อถึงมุมอ่านหนังสือที่อบอุ่น
+- ใช้ภาพประกอบโคมไฟเพื่อรักษาเอกลักษณ์ของ BookRental
+- ปกหนังสือวางในสัดส่วน 2:3 และใช้ `object-contain` เพื่อคงภาพปกครบถ้วน
+- ปรับโครงหน้าและเมนูให้เหมาะกับ Desktop, Tablet และ Mobile พร้อม Bottom Navigation บนอุปกรณ์ขนาดเล็ก
+- ใช้ Custom Checkbox ในตัวกรองหมวดหมู่ เพื่อให้ขนาดและสถานะสอดคล้องกันทุกเบราว์เซอร์
+- ใช้สถานะกำลังโหลดและ skeleton ช่วยให้เห็นโครงสร้างหน้าในระหว่างดึงข้อมูล
+- ใช้ transition และสถานะ hover/focus เพื่อสื่อการตอบสนองของปุ่มและตัวควบคุม
+
+---
+
+## คู่มือขั้นตอนการใช้งานเว็บ (Desktop & Mobile)
+
+ภาพหน้าจอทั้งหมดบันทึกไว้ที่โฟลเดอร์ `public/readme-screenshots/` สำหรับนำไปใช้ทำเว็บไซต์แนะนำโปรเจกต์ได้ทันที
+
+### 1. สมัครสมาชิก (`/register`)
+
+เปิดหน้า `/register` กรอกชื่อผู้ใช้ (ตัวอักษรภาษาอังกฤษหรือตัวเลข ไม่มีช่องว่าง/อักษรพิเศษ) เบอร์โทรศัพท์ อีเมล รหัสผ่าน และที่อยู่สำหรับจัดส่งให้ครบถ้วน จากนั้นกด **ลงทะเบียนสมัครสมาชิก**
+
+| Desktop (1440×900) | Mobile (390×844) |
+| :---: | :---: |
+| ![หน้าสมัครสมาชิกบน Desktop](public/readme-screenshots/01-register-desktop.png) | ![หน้าสมัครสมาชิกบน Mobile](public/readme-screenshots/01-register-mobile.png) |
+
+---
+
+### 2. เข้าสู่ระบบ (`/login`)
+
+เปิดหน้า `/login` กรอกชื่อผู้ใช้หรืออีเมลพร้อมรหัสผ่านที่สมัครไว้ แล้วกดเข้าสู่ระบบเพื่อเริ่มใช้งานฟังก์ชันเช่าหนังสือและบัญชีส่วนตัว
+
+| Desktop (1440×900) | Mobile (390×844) |
+| :---: | :---: |
+| ![หน้าเข้าสู่ระบบบน Desktop](public/readme-screenshots/02-login-desktop.png) | ![หน้าเข้าสู่ระบบบน Mobile](public/readme-screenshots/02-login-mobile.png) |
+
+---
+
+### 3. ค้นหาและเลือกดูหนังสือ (`/books`)
+
+ไปที่หน้า `/books` ผู้ใช้สามารถค้นหาด้วยชื่อหนังสือหรือผู้แต่ง ใช้ตัวกรองหมวดหมู่และสถานะความพร้อมเช่า หรือเรียงลำดับหนังสือตามต้องการ
+
+| Desktop (1440×900) | Mobile (390×844) |
+| :---: | :---: |
+| ![หน้าค้นหาหนังสือบน Desktop](public/readme-screenshots/03-books-desktop.png) | ![หน้าค้นหาหนังสือบน Mobile](public/readme-screenshots/03-books-mobile.png) |
+
+---
+
+### 4. ดูรายละเอียดและเลือกระยะเวลาเช่า (`/books/[id]`)
+
+คลิกเลือกหนังสือที่สนใจเพื่อเปิดหน้ารายละเอียด ตรวจสอบข้อมูลหนังสือ ราคาเช่า เลือกระยะเวลาเช่า (3, 5 หรือ 7 วัน) แล้วกดเพิ่มลงตะกร้า
+
+| Desktop (1440×900) | Mobile (390×844) |
+| :---: | :---: |
+| ![หน้ารายละเอียดหนังสือบน Desktop](public/readme-screenshots/04-book-detail-desktop.png) | ![หน้ารายละเอียดหนังสือบน Mobile](public/readme-screenshots/04-book-detail-mobile.png) |
+
+---
+
+### 5. ตรวจสอบตะกร้าและยืนยันการเช่า (`/cart` & `/checkout`)
+
+#### 5.1 ตะกร้าเช่า (`/cart`)
+ตรวจสอบรายการหนังสือและระยะเวลาเช่าที่เลือกไว้ในตะกร้า ก่อนกดดำเนินการต่อ
+
+| Desktop (1440×900) | Mobile (390×844) |
+| :---: | :---: |
+| ![หน้าตะกร้าเช่าบน Desktop](public/readme-screenshots/05-cart-desktop.png) | ![หน้าตะกร้าเช่าบน Mobile](public/readme-screenshots/05-cart-mobile.png) |
+
+#### 5.2 สรุปรายการและยืนยันการเช่า (`/checkout`)
+ตรวจสอบที่อยู่จัดส่ง ระยะเวลาเช่า และยอดชำระสุทธิ จากนั้นกดยืนยันการเช่า
+
+| Desktop (1440×900) | Mobile (390×844) |
+| :---: | :---: |
+| ![หน้ายืนยันการเช่าบน Desktop](public/readme-screenshots/05b-checkout-desktop.png) | ![หน้ายืนยันการเช่าบน Mobile](public/readme-screenshots/05b-checkout-mobile.png) |
+
+---
+
+### 6. ชำระเงินและแนบหลักฐาน (`/payment`)
+
+หลังยืนยันการเช่า ระบบจะแสดงหน้า `/payment` พร้อม PromptPay QR แบบจำลอง ยอดเงินที่ต้องชำระ และช่องสำหรับอัปโหลดสลิปหลักฐานการโอนเงิน
+
+| Desktop (1440×900) | Mobile (390×844) |
+| :---: | :---: |
+| ![หน้าชำระเงินบน Desktop](public/readme-screenshots/06-payment-desktop.png) | ![หน้าชำระเงินบน Mobile](public/readme-screenshots/06-payment-mobile.png) |
+
+---
+
+### 7. ติดตามรายการเช่า (`/my-rentals`)
+
+เปิดหน้า `/my-rentals` เพื่อติดตามสถานะการเช่า กำหนดวันคืน หรือกดอัปโหลดสลิปเพิ่มเติมสำหรับรายการที่รอชำระเงิน
+
+| Desktop (1440×900) | Mobile (390×844) |
+| :---: | :---: |
+| ![หน้าติดตามรายการเช่าบน Desktop](public/readme-screenshots/07-rentals-desktop.png) | ![หน้าติดตามรายการเช่าบน Mobile](public/readme-screenshots/07-rentals-mobile.png) |
+
+---
+
+## วิธีเริ่มใช้งาน (สำหรับนักพัฒนา)
+
+### สิ่งที่ต้องเตรียม
+
+- Node.js และ npm
+- Backend REST API ที่กำลังทำงาน
+
+สร้างไฟล์ `.env.local` และกำหนด URL ของ Backend (ค่าเริ่มต้น `http://localhost:3000`):
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:3005
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### ติดตั้งและเปิดเว็บ
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm install
+npm run dev -- --port 3004
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+เปิดเว็บที่ [http://localhost:3004](http://localhost:3004)
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
+## 👥 คณะผู้พัฒนา (งานกลุ่ม สมาชิก 4 คน)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+**นักศึกษาชั้นปีที่ 2 ปีการศึกษา 2568**
+**สาขาวิทยาการคอมพิวเตอร์ คณะวิทยาศาสตร์ มหาวิทยาลัยแม่โจ้**
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| **ลำดับ** | **รหัสนักศึกษา** | **ชื่อ-นามสกุล** | **Portfolio / ช่องทางติดต่อ**         |
+| --------- | ---------------- | ---------------- | ------------------------------------- |
+| 1         | `6704101341`     | นวพร อินธิแสง    | *(เพิ่มลิงก์ Portfolio หรือ Contact)* |
+| 2         | `6704101356`     | —                | *(เพิ่มลิงก์ Portfolio หรือ Contact)* |
+| 3         | `6704101393`     | —                | *(เพิ่มลิงก์ Portfolio หรือ Contact)* |
+| 4         | `6704101406`     | —                | *(เพิ่มลิงก์ Portfolio หรือ Contact)* |

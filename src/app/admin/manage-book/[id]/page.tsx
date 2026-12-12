@@ -3,7 +3,23 @@
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { api } from '@/lib/api';
+import { BOOK_CATEGORIES, RENTAL_DAYS_OPTIONS } from '@/lib/constants';
+import { extractApiErrorMessage, isFileWithinSizeLimit } from '@/lib/utils';
+import { IconArrowLeft, IconSearch } from '@/components/Icons';
 
+interface BookFormState {
+  title: string;
+  author: string;
+  description: string;
+  coverImage: string;
+  category: string[];
+  stock: { total: string | number; available: string | number };
+  pricing: { day3: string | number; day5: string | number; day7: string | number };
+}
+
+/**
+ * หน้าเพิ่มหรือแก้ไขข้อมูลหนังสือสำหรับผู้ดูแลระบบ (ใช้พารามิเตอร์ id === 'new' สำหรับสร้างใหม่)
+ */
 export default function ManageBookPage() {
   const router = useRouter();
   const params = useParams();
@@ -12,63 +28,156 @@ export default function ManageBookPage() {
   const [loading, setLoading] = useState(false);
   const [imageType, setImageType] = useState<'url' | 'file'>('url');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [catFilter, setCatFilter] = useState('');
 
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<BookFormState>({
     title: '',
     author: '',
-    category: '',
     description: '',
     coverImage: '',
-    stock: { total: 0, available: 0 },
-    pricing: { day3: 0, day5: 0, day7: 0 }
+    category: [],
+    stock: { total: '', available: '' },
+    pricing: { day3: '', day5: '', day7: '' },
   });
 
-  // ตรวจสอบความถูกต้องของสต็อก (ห้ามพร้อมใช้งาน > สต็อกทั้งหมด)
-  const isStockInvalid = form.stock.available > form.stock.total;
+  const isStockInvalid = Number(form.stock.available || 0) > Number(form.stock.total || 0);
+  const isCategoryEmpty = form.category.length === 0;
 
+  const visibleCategories = BOOK_CATEGORIES.filter((cat) =>
+    cat.toLowerCase().includes(catFilter.toLowerCase())
+  );
+
+  // โหลดข้อมูลหนังสือเดิมเมื่ออยู่ในโหมดแก้ไข
   useEffect(() => {
-    if (isEdit) {
-      const fetchBook = async () => {
-        try {
-          const res = await api.get(`/books/${params.id}`);
-          setForm(res.data);
-          // ถ้าเป็น path ที่ขึ้นต้นด้วย /uploads แสดงว่าเป็นโหมด File
-          if (res.data.coverImage?.startsWith('/uploads')) {
-            setImageType('file');
-          }
-        } catch (error) {
-          alert('ไม่พบข้อมูลหนังสือ');
-          router.push('/');
+    if (!isEdit) return;
+
+    const fetchBook = async () => {
+      try {
+        const res = await api.get(`/books/${params.id}`);
+        const data = res.data;
+
+        setForm({
+          title: data.title || '',
+          author: data.author || '',
+          description: data.description || '',
+          coverImage: data.coverImage || '',
+          category: Array.isArray(data.category)
+            ? data.category
+            : data.category
+              ? [data.category]
+              : [],
+          stock: {
+            total: data.stock?.total ?? '',
+            available: data.stock?.available ?? '',
+          },
+          pricing: {
+            day3: data.pricing?.day3 ?? '',
+            day5: data.pricing?.day5 ?? '',
+            day7: data.pricing?.day7 ?? '',
+          },
+        });
+
+        if (data.coverImage?.startsWith('/uploads') || data.coverImage?.startsWith('http')) {
+          setImageType(
+            data.coverImage?.startsWith('http') && !data.coverImage?.includes('cloudinary')
+              ? 'url'
+              : 'file'
+          );
         }
-      };
-      fetchBook();
-    }
+      } catch {
+        alert('ไม่พบข้อมูลหนังสือ');
+        router.push('/');
+      }
+    };
+
+    fetchBook();
   }, [isEdit, params.id, router]);
 
+  /**
+   * ตรวจสอบขนาดไฟล์รูปหน้าปก (ไม่เกิน 2 MB) เมื่อผู้ดูแลเลือกไฟล์
+   */
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) {
+      setSelectedFile(null);
+      return;
+    }
+
+    if (!isFileWithinSizeLimit(file)) {
+      alert('ขนาดไฟล์หน้าปกต้องไม่เกิน 2 MB ครับ กรุณาเลือกรูปใหม่');
+      e.target.value = '';
+      setSelectedFile(null);
+      return;
+    }
+
+    setSelectedFile(file);
+  };
+
+  /**
+   * สลับการเลือก/ยกเลิกหมวดหมู่ของหนังสือ
+   */
+  const handleToggleCategory = (cat: string, checked: boolean) => {
+    setForm((prev) => ({
+      ...prev,
+      category: checked ? [...prev.category, cat] : prev.category.filter((c) => c !== cat),
+    }));
+  };
+
+  /**
+   * ตรวจสอบความถูกต้องของสต็อกและราคา อัปโหลดรูปหน้าปก (ถ้ามี) และบันทึกข้อมูลหนังสือ
+   */
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // 🚀 ดักจับ Error ก่อนส่งข้อมูล
-    if (isStockInvalid) {
+    if (isCategoryEmpty) {
+      alert('กรุณาเลือกหมวดหมู่อย่างน้อย 1 หมวดหมู่ครับ!');
+      return;
+    }
+
+    const total = Number(form.stock.total || 0);
+    const available = Number(form.stock.available || 0);
+    const day3 = Number(form.pricing.day3 || 0);
+    const day5 = Number(form.pricing.day5 || 0);
+    const day7 = Number(form.pricing.day7 || 0);
+
+    if (total <= 0) {
+      alert('สต็อกทั้งหมดต้องมีอย่างน้อย 1 เล่ม!');
+      return;
+    }
+    if (day3 <= 0 || day5 <= 0 || day7 <= 0) {
+      alert('ราคาเช่าต้องมากกว่า 0 บาท!');
+      return;
+    }
+    if (available > total) {
       alert('จำนวนหนังสือพร้อมใช้งาน ห้ามมากกว่าสต็อกทั้งหมด!');
+      return;
+    }
+    if (day3 >= day5 || day5 >= day7) {
+      alert('ราคาเช่าไม่ถูกต้อง! ต้องเรียงลำดับ (3 วัน < 5 วัน < 7 วัน)');
       return;
     }
 
     setLoading(true);
     try {
       let finalCoverImage = form.coverImage;
-
-      // 🚀 จัดการอัปโหลดรูปภาพถ้าเป็นโหมด File
       if (imageType === 'file' && selectedFile) {
         const formData = new FormData();
         formData.append('file', selectedFile);
         const uploadRes = await api.post('/books/upload-cover', formData, {
-          headers: { 'Content-Type': 'multipart/form-data' }
+          headers: { 'Content-Type': 'multipart/form-data' },
         });
         finalCoverImage = uploadRes.data.url;
       }
 
-      const payload = { ...form, coverImage: finalCoverImage };
+      const payload = {
+        title: form.title,
+        author: form.author,
+        description: form.description,
+        category: form.category,
+        coverImage: finalCoverImage,
+        stock: { total, available },
+        pricing: { day3, day5, day7 },
+      };
 
       if (isEdit) {
         await api.patch(`/books/${params.id}`, payload);
@@ -79,100 +188,281 @@ export default function ManageBookPage() {
       }
       router.push('/');
       router.refresh();
-    } catch (error: any) {
-      alert(error.response?.data?.message || 'เกิดข้อผิดพลาดในการบันทึก');
+    } catch (error) {
+      alert('บันทึกไม่สำเร็จ:\n' + extractApiErrorMessage(error, 'เกิดข้อผิดพลาด'));
     } finally {
       setLoading(false);
     }
   };
 
+  const inputClass =
+    'w-full px-3.5 py-2.5 bg-[#FFFFFF] border border-[#EAE7E2] rounded-md text-sm text-[#292522] placeholder:text-[#78716C] focus:bg-white focus:border-[#E87518] focus:outline-none transition-colors';
+  const labelClass = 'block text-xs font-semibold text-[#292522] mb-1.5';
+
   return (
-    <div className="min-h-screen bg-gray-50 py-12 px-6">
-      <form onSubmit={handleSubmit} className="max-w-3xl mx-auto bg-white rounded-3xl shadow-sm border p-8">
-        <h1 className="text-2xl font-black text-gray-900 mb-8">
-          {isEdit ? '📝 แก้ไขรายละเอียดหนังสือ' : '➕ เพิ่มหนังสือใหม่'}
-        </h1>
+    <div className="min-h-screen bg-[#FFFFFF] py-8 sm:py-10 px-4 sm:px-6">
+      <div className="max-w-4xl mx-auto">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="inline-flex items-center gap-2 text-sm font-medium text-[#78716C] hover:text-[#292522] mb-5 transition-colors cursor-pointer"
+        >
+          <IconArrowLeft size={16} />
+          ย้อนกลับ
+        </button>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-gray-400 uppercase mb-1">ชื่อหนังสือ</label>
-              <input type="text" required value={form.title} onChange={(e) => setForm({...form, title: e.target.value})} className="w-full p-3 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-gray-400 uppercase mb-1">ผู้แต่ง</label>
-              <input type="text" required value={form.author} onChange={(e) => setForm({...form, author: e.target.value})} className="w-full p-3 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-gray-400 uppercase mb-1">หมวดหมู่</label>
-              <input type="text" required value={form.category} onChange={(e) => setForm({...form, category: e.target.value})} className="w-full p-3 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none" />
-            </div>
+        <form
+          onSubmit={handleSubmit}
+          className="bg-white border border-[#EAE7E2] rounded-lg p-6 sm:p-8 shadow-xs"
+        >
+          <div className="pb-5 mb-6 border-b border-[#EAE7E2]">
+            <h1 className="font-serif text-2xl font-semibold text-[#292522]">
+              {isEdit ? 'แก้ไขรายละเอียดหนังสือ' : 'เพิ่มหนังสือใหม่เข้าคลัง'}
+            </h1>
+            <p className="text-xs text-[#78716C] mt-1">
+              ระบุข้อมูลหนังสือ หมวดหมู่ จำนวนสต็อก และอัตราค่าเช่าให้ครบถ้วน
+            </p>
+          </div>
 
-            {/* ส่วนจัดการรูปภาพ Hybrid */}
-            <div className="p-4 bg-blue-50/50 rounded-2xl border border-blue-100">
-              <div className="flex justify-between items-center mb-2">
-                <label className="text-xs font-bold text-blue-900 uppercase">รูปหน้าปก</label>
-                <div className="flex bg-white rounded-lg p-1 shadow-sm border">
-                  <button type="button" onClick={() => setImageType('url')} className={`px-3 py-1 text-[10px] font-bold rounded-md transition ${imageType === 'url' ? 'bg-blue-600 text-white' : 'text-gray-400'}`}>URL</button>
-                  <button type="button" onClick={() => setImageType('file')} className={`px-3 py-1 text-[10px] font-bold rounded-md transition ${imageType === 'file' ? 'bg-blue-600 text-white' : 'text-gray-400'}`}>FILE</button>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="space-y-4">
+              <div>
+                <label className={labelClass}>ชื่อหนังสือ</label>
+                <input
+                  type="text"
+                  required
+                  value={form.title}
+                  onChange={(e) => setForm({ ...form, title: e.target.value })}
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>ผู้แต่ง</label>
+                <input
+                  type="text"
+                  required
+                  value={form.author}
+                  onChange={(e) => setForm({ ...form, author: e.target.value })}
+                  className={inputClass}
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label
+                    className={`text-xs font-semibold ${
+                      isCategoryEmpty ? 'text-[#D9425D]' : 'text-[#292522]'
+                    }`}
+                  >
+                    หมวดหมู่ ({form.category.length} ที่เลือก)
+                    {isCategoryEmpty && ' — กรุณาเลือกอย่างน้อย 1'}
+                  </label>
+                </div>
+
+                <div className="relative mb-2">
+                  <IconSearch
+                    size={14}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-[#78716C]"
+                  />
+                  <input
+                    type="text"
+                    placeholder="ค้นหาหมวดหมู่..."
+                    value={catFilter}
+                    onChange={(e) => setCatFilter(e.target.value)}
+                    className="w-full pl-8 pr-3 py-2 text-xs bg-[#FFFFFF] border border-[#EAE7E2] rounded-lg focus:bg-white focus:border-[#E87518] focus:outline-none"
+                  />
+                </div>
+
+                <div
+                  className={`grid grid-cols-2 gap-2.5 p-3.5 rounded-md border h-60 overflow-y-auto ${
+                    isCategoryEmpty
+                      ? 'border-[#FECACA] bg-[#FEF2F2]/40'
+                      : 'border-[#EAE7E2] bg-[#FFFFFF]'
+                  }`}
+                >
+                  {visibleCategories.map((cat) => (
+                    <label key={cat} className="flex items-center gap-2 cursor-pointer group">
+                      <input
+                        type="checkbox"
+                        checked={form.category.includes(cat)}
+                        onChange={(e) => handleToggleCategory(cat, e.target.checked)}
+                        className="w-4 h-4 rounded accent-[#E87518] cursor-pointer"
+                      />
+                      <span className="text-xs text-[#78716C] group-hover:text-[#292522] select-none">
+                        {cat}
+                      </span>
+                    </label>
+                  ))}
                 </div>
               </div>
-              {imageType === 'url' ? (
-                <input type="text" placeholder="https://..." value={form.coverImage} onChange={(e) => setForm({...form, coverImage: e.target.value})} className="w-full p-3 border rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-white" />
-              ) : (
-                <input type="file" accept="image/*" onChange={(e) => setSelectedFile(e.target.files?.[0] || null)} className="text-xs text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-700 cursor-pointer" />
-              )}
+            </div>
+
+            <div className="space-y-5">
+              <div className="bg-[#FFFFFF] border border-[#EAE7E2] rounded-md p-5">
+                <h2 className="text-xs font-semibold text-[#292522] mb-4">สต็อกและอัตราค่าเช่า</h2>
+
+                <div className="grid grid-cols-2 gap-3 mb-5">
+                  <div>
+                    <label className="block text-xs text-[#78716C] mb-1">สต็อกทั้งหมด</label>
+                    <input
+                      type="number"
+                      min="1"
+                      required
+                      value={form.stock.total}
+                      onChange={(e) =>
+                        setForm({ ...form, stock: { ...form.stock, total: e.target.value } })
+                      }
+                      className="w-full px-3 py-2 bg-white border border-[#EAE7E2] rounded-lg text-sm font-semibold tabular-nums focus:border-[#E87518] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      className={`block text-xs mb-1 ${
+                        isStockInvalid ? 'text-[#D9425D] font-semibold' : 'text-[#78716C]'
+                      }`}
+                    >
+                      พร้อมใช้งาน
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      required
+                      value={form.stock.available}
+                      onChange={(e) =>
+                        setForm({ ...form, stock: { ...form.stock, available: e.target.value } })
+                      }
+                      className={`w-full px-3 py-2 rounded-lg text-sm font-semibold tabular-nums focus:outline-none border ${
+                        isStockInvalid
+                          ? 'border-[#D9425D] bg-[#FEF2F2] text-[#D9425D]'
+                          : 'border-[#EAE7E2] bg-white text-[#292522] focus:border-[#E87518]'
+                      }`}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-3 pt-4 border-t border-[#EAE7E2]">
+                  {RENTAL_DAYS_OPTIONS.map((day) => {
+                    const key = `day${day}` as keyof BookFormState['pricing'];
+                    return (
+                      <div key={day} className="flex justify-between items-center text-sm">
+                        <span className="text-[#78716C]">ราคาเช่า {day} วัน</span>
+                        <div className="relative">
+                          <input
+                            type="number"
+                            min="0.01"
+                            step="0.01"
+                            required
+                            value={form.pricing[key]}
+                            onChange={(e) =>
+                              setForm({
+                                ...form,
+                                pricing: { ...form.pricing, [key]: e.target.value },
+                              })
+                            }
+                            className="w-28 px-3 py-1.5 pr-7 bg-white border border-[#EAE7E2] rounded-lg text-right font-semibold text-[#292522] tabular-nums focus:border-[#E87518] focus:outline-none"
+                            placeholder="0.00"
+                          />
+                          <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-[#78716C]">
+                            ฿
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="bg-[#FFFFFF] border border-[#EAE7E2] rounded-md p-5">
+                <div className="flex justify-between items-center mb-3">
+                  <label className="text-xs font-semibold text-[#292522]">รูปหน้าปกหนังสือ</label>
+                  <div className="inline-flex bg-white border border-[#EAE7E2] rounded-lg p-0.5">
+                    {(['url', 'file'] as const).map((type) => (
+                      <button
+                        key={type}
+                        type="button"
+                        onClick={() => setImageType(type)}
+                        className={`px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer uppercase ${
+                          imageType === type
+                            ? 'bg-[#E87518] text-white'
+                            : 'text-[#78716C] hover:text-[#292522]'
+                        }`}
+                      >
+                        {type}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {imageType === 'url' ? (
+                  <input
+                    type="text"
+                    placeholder="https://example.com/cover.jpg"
+                    value={form.coverImage}
+                    onChange={(e) => setForm({ ...form, coverImage: e.target.value })}
+                    className="w-full px-3 py-2 bg-white border border-[#EAE7E2] rounded-lg text-xs focus:border-[#E87518] focus:outline-none"
+                  />
+                ) : (
+                  <div className="space-y-1.5">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleFileChange}
+                      className="text-xs text-[#78716C] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-[#E87518] file:text-white hover:file:bg-[#C95D0B] cursor-pointer"
+                    />
+                    <p className="text-[11px] text-[#78716C]">รองรับ JPG, PNG ขนาดไม่เกิน 2 MB</p>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
-          {/* สต็อกและราคา */}
-          <div className="space-y-4 bg-gray-50 p-6 rounded-2xl border border-gray-100">
-            <p className="font-bold text-gray-700 mb-2">📊 การตั้งค่าสต็อกและราคา</p>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-[10px] font-bold text-gray-400 uppercase">สต็อกทั้งหมด</label>
-                <input type="number" required value={form.stock.total} onChange={(e) => setForm({...form, stock: {...form.stock, total: +e.target.value}})} className="w-full p-2 border rounded-lg" />
-              </div>
-              <div>
-                <label className={`block text-[10px] font-bold uppercase ${isStockInvalid ? 'text-red-500' : 'text-gray-400'}`}>พร้อมใช้งาน</label>
-                <input type="number" required value={form.stock.available} onChange={(e) => setForm({...form, stock: {...form.stock, available: +e.target.value}})} className={`w-full p-2 border rounded-lg ${isStockInvalid ? 'border-red-500 bg-red-50' : ''}`} />
-              </div>
+          <div className="mt-8 pt-6 border-t border-[#EAE7E2]">
+            <div className="flex justify-between items-center mb-1.5">
+              <label className="text-xs font-semibold text-[#292522]">คำอธิบายเรื่องย่อ</label>
+              <span
+                className={`text-xs tabular-nums ${
+                  form.description.length > 2800
+                    ? 'text-[#D9425D] font-semibold'
+                    : 'text-[#78716C]'
+                }`}
+              >
+                {form.description.length} / 3000
+              </span>
             </div>
-            {isStockInvalid && <p className="text-[10px] text-red-500 font-bold leading-tight">⚠️ จำนวนพร้อมใช้งาน ห้ามมากกว่าสต็อกทั้งหมด</p>}
-            
-            <div className="space-y-3 pt-2">
-              <div className="flex justify-between items-center text-sm">
-                <span>ราคาเช่า 3 วัน</span>
-                <input type="number" required value={form.pricing.day3} onChange={(e) => setForm({...form, pricing: {...form.pricing, day3: +e.target.value}})} className="w-24 p-2 border rounded-lg text-right font-bold text-blue-600" />
-              </div>
-              <div className="flex justify-between items-center text-sm">
-                <span>ราคาเช่า 5 วัน</span>
-                <input type="number" required value={form.pricing.day5} onChange={(e) => setForm({...form, pricing: {...form.pricing, day5: +e.target.value}})} className="w-24 p-2 border rounded-lg text-right font-bold text-blue-600" />
-              </div>
-              <div className="flex justify-between items-center text-sm">
-                <span>ราคาเช่า 7 วัน</span>
-                <input type="number" required value={form.pricing.day7} onChange={(e) => setForm({...form, pricing: {...form.pricing, day7: +e.target.value}})} className="w-24 p-2 border rounded-lg text-right font-bold text-blue-600" />
-              </div>
-            </div>
+            <textarea
+              rows={5}
+              maxLength={3000}
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              className={`${inputClass} leading-relaxed`}
+              placeholder="สรุปเนื้อหาหนังสือโดยสังเขป..."
+            />
           </div>
-        </div>
 
-        <div className="mt-8">
-          <label className="block text-xs font-bold text-gray-400 uppercase mb-1">คำอธิบาย</label>
-          <textarea rows={4} value={form.description} onChange={(e) => setForm({...form, description: e.target.value})} className="w-full p-4 border rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-sm"></textarea>
-        </div>
-
-        <div className="mt-8 flex gap-4">
-          <button type="button" onClick={() => router.back()} className="flex-1 py-4 bg-gray-100 text-gray-600 font-bold rounded-2xl hover:bg-gray-200 transition">ยกเลิก</button>
-          <button 
-            type="submit" 
-            disabled={loading || isStockInvalid} 
-            className={`flex-1 py-4 font-bold rounded-2xl transition shadow-lg ${isStockInvalid ? 'bg-gray-300 cursor-not-allowed' : 'bg-blue-600 text-white hover:bg-blue-700 shadow-blue-200'}`}
-          >
-            {isStockInvalid ? 'ข้อมูลสต็อกไม่ถูกต้อง' : (loading ? 'กำลังบันทึก...' : 'บันทึกข้อมูลหนังสือ')}
-          </button>
-        </div>
-      </form>
+          <div className="mt-8 flex gap-3">
+            <button
+              type="button"
+              onClick={() => router.back()}
+              className="flex-1 py-3 bg-[#F7F3ED] text-[#292522] text-sm font-medium rounded-md hover:bg-[#EAE7E2] transition-colors cursor-pointer"
+            >
+              ยกเลิก
+            </button>
+            <button
+              type="submit"
+              disabled={loading || isStockInvalid || isCategoryEmpty}
+              className="flex-[2] py-3 bg-[#E87518] text-[#FFFFFF] text-sm font-semibold rounded-md hover:bg-[#C95D0B] transition-colors cursor-pointer disabled:bg-[#EAE7E2] disabled:text-[#78716C] disabled:cursor-not-allowed"
+            >
+              {isCategoryEmpty
+                ? 'กรุณาเลือกหมวดหมู่'
+                : isStockInvalid
+                  ? 'จำนวนสต็อกไม่ถูกต้อง'
+                  : loading
+                    ? 'กำลังบันทึก...'
+                    : 'บันทึกข้อมูลหนังสือ'}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

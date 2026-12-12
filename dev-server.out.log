@@ -1,0 +1,11 @@
+
+> book-rental-frontend@0.1.0 dev
+> next dev --port 3004
+
+▲ Next.js 16.1.6 (Turbopack)
+- Local:         http://localhost:3004
+- Network:       http://192.168.137.63:3004
+- Environments: .env.local
+
+✓ Starting...
+  Suggestion: If you intended to restart next dev, terminate the other process, and then try again.
